@@ -1,0 +1,70 @@
+package com.f3tch.core.datastore
+
+import com.f3tch.core.model.BatteryProfile
+import com.f3tch.core.model.GmailIndexDepth
+import com.f3tch.core.model.SourceId
+import com.f3tch.core.model.WebSearchEngine
+
+/**
+ * Immutable snapshot of every setting.
+ *
+ * One object rather than many flows: the search path reads several of these
+ * per query, and collecting a single value means no coordination between
+ * independently-emitting flows (and no transient state where, say, a source is
+ * enabled but its allowlist has not arrived yet).
+ */
+data class F3tchSettings(
+    val enabledSources: Set<SourceId>,
+    val overlayEnabled: Boolean,
+    val bubbleOnRightEdge: Boolean,
+    val bubbleVerticalFraction: Float,
+    /** Honour real backdrop blur where the platform supports it. */
+    val glassEnabled: Boolean,
+    val hapticsEnabled: Boolean,
+    val webSearchEngine: WebSearchEngine,
+    val webFallbackEnabled: Boolean,
+    val batteryProfile: BatteryProfile,
+    val gmailIndexDepth: GmailIndexDepth,
+    val showSnippets: Boolean,
+    val inAppIndexingEnabled: Boolean,
+    val inAppAllowlist: Set<String>,
+    val onboardingComplete: Boolean,
+    val schemaVersion: Int,
+) {
+    fun isEnabled(sourceId: SourceId): Boolean = sourceId in enabledSources
+
+    /**
+     * In-app indexing requires three separate yeses: the master toggle, at
+     * least one allowlisted package, and the source itself being on. Any one
+     * of them being off means the accessibility service does no work at all.
+     */
+    val inAppIndexingActive: Boolean
+        get() = inAppIndexingEnabled &&
+            inAppAllowlist.isNotEmpty() &&
+            isEnabled(SourceId.IN_APP_CONTENT)
+
+    companion object {
+        /** Used before the first DataStore emission, so the UI never waits. */
+        val Defaults = F3tchSettings(
+            enabledSources = setOf(
+                SourceId.INSTALLED_APPS,
+                SourceId.APP_SHORTCUTS,
+                SourceId.SYSTEM_ACTIONS,
+            ),
+            overlayEnabled = true,
+            bubbleOnRightEdge = true,
+            bubbleVerticalFraction = 0.62f,
+            glassEnabled = true,
+            hapticsEnabled = true,
+            webSearchEngine = WebSearchEngine.DUCKDUCKGO,
+            webFallbackEnabled = true,
+            batteryProfile = BatteryProfile.BALANCED,
+            gmailIndexDepth = GmailIndexDepth.METADATA_ONLY,
+            showSnippets = true,
+            inAppIndexingEnabled = false,
+            inAppAllowlist = emptySet(),
+            onboardingComplete = false,
+            schemaVersion = 1,
+        )
+    }
+}

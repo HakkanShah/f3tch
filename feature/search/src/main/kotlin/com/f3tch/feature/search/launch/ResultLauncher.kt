@@ -1,0 +1,194 @@
+package com.f3tch.feature.search.launch
+
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.LauncherApps
+import android.net.Uri
+import android.os.Build
+import android.os.Process
+import android.provider.ContactsContract
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.content.getSystemService
+import com.f3tch.core.common.log.F3tchLog
+import com.f3tch.core.model.LaunchAction
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Turns a [LaunchAction] into something that actually happens.
+ *
+ * ### Everything here starts from a non-activity context
+ *
+ * The overlay is a `Service`, not an `Activity`, so every intent needs
+ * `FLAG_ACTIVITY_NEW_TASK`. Getting this wrong fails only at runtime and only
+ * from the overlay, which is why it is applied centrally rather than per call
+ * site.
+ *
+ * ### It never completes a destructive or costly action
+ *
+ * [LaunchAction.Dial] opens the dialer pre-filled (`ACTION_DIAL`) rather than
+ * placing the call (`ACTION_CALL`). A search result is a navigation target, and
+ * a mis-tap in a list should never cost the user a phone call. Same reasoning
+ * applies to anything added later: f3tch takes you somewhere, it does not act
+ * on your behalf.
+ */
+@Singleton
+class ResultLauncher @Inject constructor(
+    @ApplicationContext private val context: Context,
+) {
+
+    /** @return true when something was launched. */
+    fun launch(action: LaunchAction): Boolean = when (action) {
+        is LaunchAction.LaunchApp -> launchApp(action)
+        is LaunchAction.LaunchShortcut -> launchShortcut(action)
+        is LaunchAction.ViewUri -> view(action.uri, action.mimeType)
+        is LaunchAction.ViewContact -> viewContact(action.lookupUri)
+        is LaunchAction.Dial -> dial(action.number)
+        is LaunchAction.OpenUrl -> openUrl(action.url)
+        is LaunchAction.SystemAction -> systemAction(action)
+        is LaunchAction.WebSearch -> webSearch(action.query)
+        is LaunchAction.ReopenInApp -> reopenInApp(action)
+        is LaunchAction.CopyText -> copy(action.text)
+    }
+
+    private fun launchApp(action: LaunchAction.LaunchApp): Boolean {
+        // The launcher-provided intent is preferred: it carries the app's own
+        // preferred entry activity and any extras the OEM expects. Falling back
+        // to an explicit component handles apps whose launcher activity was
+        // recorded at index time but has since been renamed.
+        val byPackage = context.packageManager.getLaunchIntentForPackage(action.packageName)
+        if (byPackage != null) {
+            return start(byPackage)
+        }
+        val activityName = action.activityName
+        if (activityName != null) {
+            val explicit = Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setClassName(action.packageName, activityName)
+            return start(explicit)
+        }
+        F3tchLog.w(TAG, "no launch intent for ${action.packageName}")
+        return false
+    }
+
+    private fun launchShortcut(action: LaunchAction.LaunchShortcut): Boolean {
+        val launcherApps: LauncherApps = context.getSystemService() ?: return false
+        return runCatching {
+            launcherApps.startShortcut(
+                action.packageName,
+                action.shortcutId,
+                null,
+                null,
+                Process.myUserHandle(),
+            )
+            true
+        }.getOrElse { error ->
+            // Only the active home app may start another app's shortcut; fall
+            // back to simply opening the app rather than failing silently.
+            F3tchLog.w(TAG, "startShortcut refused, opening app instead", error)
+            launchApp(LaunchAction.LaunchApp(action.packageName))
+        }
+    }
+
+    private fun view(uri: String, mimeType: String?): Boolean {
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            if (mimeType != null) {
+                setDataAndType(Uri.parse(uri), mimeType)
+            } else {
+                data = Uri.parse(uri)
+            }
+            // The receiving app needs read access to a MediaStore uri it did
+            // not query itself.
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        return start(intent)
+    }
+
+    private fun viewContact(lookupUri: String): Boolean {
+        val intent = Intent(Intent.ACTION_VIEW).setDataAndType(
+            Uri.parse(lookupUri),
+            ContactsContract.Contacts.CONTENT_ITEM_TYPE,
+        )
+        return start(intent)
+    }
+
+    private fun dial(number: String): Boolean =
+        start(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
+
+    private fun openUrl(url: String): Boolean {
+        val uri = Uri.parse(url)
+        // A Custom Tab keeps the user in context and inherits their default
+        // browser's cookies and sign-ins, which a WebView would not.
+        val custom = CustomTabsIntent.Builder()
+            .setShowTitle(true)
+            .setUrlBarHidingEnabled(true)
+            .build()
+        custom.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching {
+            custom.launchUrl(context, uri)
+            true
+        }.getOrElse {
+            start(Intent(Intent.ACTION_VIEW, uri))
+        }
+    }
+
+    private fun systemAction(action: LaunchAction.SystemAction): Boolean {
+        val intent = Intent(action.action)
+        action.dataUri?.let { intent.data = Uri.parse(it) }
+        // Several Settings screens expect the calling package, and some OEM
+        // builds reject the intent without it.
+        if (action.dataUri == null && action.action.contains("APP")) {
+            intent.data = Uri.fromParts("package", context.packageName, null)
+        }
+        return start(intent)
+    }
+
+    private fun webSearch(query: String): Boolean {
+        val intent = Intent(Intent.ACTION_WEB_SEARCH).putExtra("query", query)
+        return runCatching { start(intent) }.getOrDefault(false)
+    }
+
+    private fun reopenInApp(action: LaunchAction.ReopenInApp): Boolean {
+        action.clipboardHint?.let { copy(it) }
+        return launchApp(LaunchAction.LaunchApp(action.packageName))
+    }
+
+    private fun copy(text: String): Boolean {
+        val clipboard: ClipboardManager = context.getSystemService() ?: return false
+        val clip = ClipData.newPlainText("f3tch", text).apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                // Keeps the copied value out of clipboard-sharing surfaces and
+                // off the "pasted from" toast. Numbers and addresses copied
+                // from search results are personal data.
+                description.extras = android.os.PersistableBundle().apply {
+                    putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                }
+            }
+        }
+        clipboard.setPrimaryClip(clip)
+        return true
+    }
+
+    private fun start(intent: Intent): Boolean {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            context.startActivity(intent)
+            true
+        } catch (e: ActivityNotFoundException) {
+            F3tchLog.w(TAG, "nothing handles ${intent.action}", e)
+            false
+        } catch (e: SecurityException) {
+            F3tchLog.w(TAG, "not permitted to start ${intent.action}", e)
+            false
+        }
+    }
+
+    private companion object {
+        const val TAG = "ResultLauncher"
+    }
+}

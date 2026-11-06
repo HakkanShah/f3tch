@@ -20,9 +20,16 @@ import javax.inject.Singleton
  * ignoring an unknown prefix.
  */
 @Singleton
-class QueryParser @Inject constructor(
-    private val zoneId: ZoneId = ZoneId.systemDefault(),
+class QueryParser internal constructor(
+    /**
+     * Read per parse rather than captured, so changing the device time zone
+     * takes effect without restarting the process. Injectable for tests, which
+     * need `after:today` to mean something fixed.
+     */
+    private val zone: () -> ZoneId,
 ) {
+    @Inject constructor() : this({ ZoneId.systemDefault() })
+
 
     fun parse(raw: String): SearchQuery {
         if (raw.isBlank()) return SearchQuery.Empty
@@ -110,6 +117,7 @@ class QueryParser @Inject constructor(
 
     /** Accepts `YYYY-MM-DD`, plus the relative forms people actually type. */
     private fun parseDate(value: String): Long? {
+        val zoneId = zone()
         val today = LocalDate.now(zoneId)
         val date = when (value.lowercase()) {
             "today" -> today

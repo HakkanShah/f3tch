@@ -7,12 +7,5 @@
     <string name="a11y_service_label">f3tch in-app search</string>
     <string name="a11y_service_description">Optional. When you turn this on and pick which apps to include, f3tch reads the text currently on screen in those apps so you can search it later. Text stays on this device, is never uploaded, password fields are skipped, and entries expire automatically. Off by default.</string>
 
-    <!-- Notification -->
-    <string name="overlay_notification_channel">Search overlay</string>
-    <string name="overlay_notification_channel_desc">Shows while the f3tch bubble is available.</string>
-    <string name="overlay_notification_title">f3tch is ready</string>
-    <string name="overlay_notification_text">Tap the bubble to search your device.</string>
-    <string name="overlay_notification_stop">Hide bubble</string>
 
-    <string name="tile_label">f3tch search</string>
 </resources>

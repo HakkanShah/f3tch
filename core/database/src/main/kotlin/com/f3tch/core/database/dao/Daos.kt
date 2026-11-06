@@ -1,0 +1,150 @@
+package com.f3tch.core.database.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Upsert
+import com.f3tch.core.database.entity.ApiQuotaEntity
+import com.f3tch.core.database.entity.InAppAuditEntity
+import com.f3tch.core.database.entity.InteractionEntity
+import com.f3tch.core.database.entity.SourceStateEntity
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface SourceStateDao {
+
+    @Query("SELECT * FROM source_state")
+    fun observeAll(): Flow<List<SourceStateEntity>>
+
+    @Query("SELECT * FROM source_state WHERE sourceKey = :sourceKey")
+    suspend fun get(sourceKey: String): SourceStateEntity?
+
+    @Upsert
+    suspend fun upsert(state: SourceStateEntity)
+
+    @Query("UPDATE source_state SET cursor = :cursor WHERE sourceKey = :sourceKey")
+    suspend fun updateCursor(sourceKey: String, cursor: String?)
+
+    @Query("DELETE FROM source_state WHERE sourceKey = :sourceKey")
+    suspend fun delete(sourceKey: String)
+
+    @Query("DELETE FROM source_state")
+    suspend fun clear()
+}
+
+@Dao
+interface InteractionDao {
+
+    @Query("SELECT * FROM interaction WHERE resultKey IN (:keys)")
+    suspend fun forKeys(keys: List<String>): List<InteractionEntity>
+
+    /**
+     * The zero-state list: what the user reaches for most, decayed by recency.
+     *
+     * Done in SQL rather than in Kotlin because it runs on every overlay open
+     * and the alternative is loading the whole table to sort it.
+     */
+    @Query(
+        """
+        SELECT * FROM interaction
+        ORDER BY (openCount * 1.0) / (1.0 + ((:nowMillis - lastOpenedAtMillis) / 86400000.0)) DESC
+        LIMIT :limit
+        """,
+    )
+    suspend fun topByFrecency(nowMillis: Long, limit: Int): List<InteractionEntity>
+
+    /**
+     * Records an open. Written as an upsert-then-increment pair inside one
+     * transaction so two quick taps cannot lose a count to a read-modify-write
+     * race.
+     */
+    @Transaction
+    suspend fun recordOpen(resultKey: String, sourceKey: String, atMillis: Long) {
+        insertIgnore(InteractionEntity(resultKey = resultKey, sourceKey = sourceKey))
+        increment(resultKey, atMillis)
+    }
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIgnore(entity: InteractionEntity)
+
+    @Query(
+        """
+        UPDATE interaction
+        SET openCount = openCount + 1,
+            lastOpenedAtMillis = :atMillis,
+            impressionsWithoutOpen = 0
+        WHERE resultKey = :resultKey
+        """,
+    )
+    suspend fun increment(resultKey: String, atMillis: Long)
+
+    @Query("DELETE FROM interaction WHERE sourceKey = :sourceKey")
+    suspend fun deleteForSource(sourceKey: String)
+
+    @Query("DELETE FROM interaction")
+    suspend fun clear()
+
+    /**
+     * Drops rows for results that have not been opened in a long time, so the
+     * table cannot grow without bound on a device used for years.
+     */
+    @Query("DELETE FROM interaction WHERE lastOpenedAtMillis < :beforeMillis")
+    suspend fun pruneOlderThan(beforeMillis: Long)
+}
+
+@Dao
+interface ApiQuotaDao {
+
+    @Query("SELECT * FROM api_quota WHERE host = :host")
+    suspend fun get(host: String): ApiQuotaEntity?
+
+    @Upsert
+    suspend fun upsert(quota: ApiQuotaEntity)
+
+    /**
+     * Consumes [amount] from [host]'s budget if it is available, resetting the
+     * window first when the day has rolled over.
+     *
+     * @return true when the call may proceed.
+     */
+    @Transaction
+    suspend fun tryConsume(host: String, windowStartMillis: Long, limit: Int, amount: Int): Boolean {
+        val current = get(host)
+        val row = when {
+            current == null -> ApiQuotaEntity(host, windowStartMillis, 0, limit)
+            current.windowStartMillis != windowStartMillis ->
+                ApiQuotaEntity(host, windowStartMillis, 0, limit)
+            else -> current
+        }
+        if (row.used + amount > limit) {
+            upsert(row)
+            return false
+        }
+        upsert(row.copy(used = row.used + amount, limit = limit))
+        return true
+    }
+
+    @Query("DELETE FROM api_quota")
+    suspend fun clear()
+}
+
+@Dao
+interface InAppAuditDao {
+
+    @Query("SELECT * FROM in_app_audit ORDER BY atMillis DESC LIMIT :limit")
+    fun observeRecent(limit: Int): Flow<List<InAppAuditEntity>>
+
+    @Insert
+    suspend fun insert(entry: InAppAuditEntity)
+
+    @Query("SELECT COUNT(*) FROM in_app_audit WHERE packageName = :packageName")
+    suspend fun countFor(packageName: String): Int
+
+    @Query("DELETE FROM in_app_audit WHERE atMillis < :beforeMillis")
+    suspend fun pruneOlderThan(beforeMillis: Long)
+
+    @Query("DELETE FROM in_app_audit")
+    suspend fun clear()
+}
