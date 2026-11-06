@@ -13,6 +13,7 @@ dependencies {
     api(projects.core.index)
     implementation(projects.core.database)
     implementation(projects.core.datastore)
+    api(projects.sources)
     implementation(libs.androidx.core.ktx)
 
     testImplementation(libs.turbine)

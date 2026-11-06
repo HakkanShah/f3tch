@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_notification_channel">Search overlay</string>
+    <string name="overlay_notification_channel_desc">Shows while the f3tch bubble is available. Android requires an ongoing notification for an app that draws over others.</string>
+    <string name="overlay_notification_title">f3tch is ready</string>
+    <string name="overlay_notification_text">Tap the bubble to search your device.</string>
+    <string name="overlay_notification_stop">Hide bubble</string>
+    <string name="tile_label">f3tch search</string>
+    <string name="tile_needs_permission">Needs overlay permission</string>
+</resources>

@@ -46,22 +46,33 @@ android {
 
         buildConfigField("String", "GOOGLE_OAUTH_CLIENT_ID", "\"$googleClientId\"")
         buildConfigField("String", "OAUTH_REDIRECT_SCHEME", "\"$redirectScheme\"")
+        buildConfigField("boolean", "IS_DISTRIBUTABLE", "false")
 
-        resourceConfigurations += listOf("en")
     }
 
+    /**
+     * Release signing comes from an untracked `keystore.properties`. When it is
+     * absent we deliberately fall back to the debug key instead of producing an
+     * unsigned APK: a release build is the only one with R8 and resource
+     * shrinking applied, and it needs to be installable for anyone to measure
+     * whether the overlay actually hits its frame budget. Such a build is
+     * obviously not distributable, and `isDistributable` records that.
+     */
+    val releaseKeystore = Properties().apply {
+        val f = rootProject.file("keystore.properties")
+        if (f.exists()) f.inputStream().use { load(it) }
+    }
+    val hasReleaseKeystore = releaseKeystore.isNotEmpty()
+
     signingConfigs {
-        // Release signing is supplied by CI / the developer via keystore.properties.
-        val ksProps = Properties().apply {
-            val f = rootProject.file("keystore.properties")
-            if (f.exists()) f.inputStream().use { load(it) }
-        }
-        if (ksProps.isNotEmpty()) {
-            create("release") {
-                storeFile = file(ksProps.getProperty("storeFile"))
-                storePassword = ksProps.getProperty("storePassword")
-                keyAlias = ksProps.getProperty("keyAlias")
-                keyPassword = ksProps.getProperty("keyPassword")
+        if (hasReleaseKeystore) {
+            create("upload") {
+                storeFile = file(releaseKeystore.getProperty("storeFile"))
+                storePassword = releaseKeystore.getProperty("storePassword")
+                keyAlias = releaseKeystore.getProperty("keyAlias")
+                keyPassword = releaseKeystore.getProperty("keyPassword")
+                enableV3Signing = true
+                enableV4Signing = true
             }
         }
     }
@@ -70,6 +81,8 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             isMinifyEnabled = false
+            // Side-by-side with a release build, so both can be installed.
+            versionNameSuffix = "-debug"
         }
         release {
             isMinifyEnabled = true
@@ -78,14 +91,22 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            signingConfig = signingConfigs.findByName("release")
-            // Overlay latency is measured on release builds only.
+            signingConfig = signingConfigs.findByName(
+                if (hasReleaseKeystore) "upload" else "debug",
+            )
             isDebuggable = false
+            buildConfigField("boolean", "IS_DISTRIBUTABLE", hasReleaseKeystore.toString())
         }
     }
 
     buildFeatures {
         buildConfig = true
+    }
+
+    androidResources {
+        // Keep the APK free of the ~70 locales pulled in by AndroidX until
+        // f3tch is actually translated.
+        localeFilters += listOf("en")
     }
 }
 

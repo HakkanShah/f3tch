@@ -15,11 +15,11 @@ dependencies {
     implementation(projects.core.search)
     implementation(projects.core.datastore)
     implementation(projects.feature.search)
-    implementation(projects.sync)
+    implementation(projects.sources)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
-    implementation(libs.androidx.lifecycle.service)
+    api(libs.androidx.lifecycle.service)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.browser)
