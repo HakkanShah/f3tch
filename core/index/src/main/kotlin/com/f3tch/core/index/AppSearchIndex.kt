@@ -75,10 +75,13 @@ class AppSearchIndex @Inject constructor(
         return sessionMutex.withLock {
             session?.let { return@withLock it }
             withContext(ioDispatcher) {
+                // No `setPersistToDiskRecoveryProof` here: it is
+                // @RestrictTo(LIBRARY_GROUP) in AppSearch, so calling it from
+                // outside androidx is relying on an API that can change or
+                // vanish without notice. The default durability behaviour is
+                // adequate because every document is re-derivable from its
+                // source — an unclean shutdown costs a re-index, not data.
                 val ctx = LocalStorage.SearchContext.Builder(context, F3TCH_DATABASE_NAME)
-                    // A recovery proof makes an unclean shutdown cost a
-                    // cheap replay instead of a full re-index.
-                    .setPersistToDiskRecoveryProof(true)
                     .build()
                 val opened = LocalStorage.createSearchSessionAsync(ctx).await()
                 featuresSnapshot = IndexFeatures.from(opened.features)
@@ -240,7 +243,7 @@ class AppSearchIndex @Inject constructor(
     }
 
     /** Forces a durability point. Called at sync boundaries, never per write. */
-    suspend fun flush() {
+    override suspend fun flush() {
         val session = session ?: return
         runCatching { withContext(ioDispatcher) { session.requestFlushAsync().await() } }
             .onFailure { F3tchLog.w(TAG, "flush failed", it) }
@@ -255,7 +258,7 @@ class AppSearchIndex @Inject constructor(
     }
 
     /** Drops every f3tch document from every namespace. */
-    suspend fun clearAll() {
+    override suspend fun clearAll() {
         SourceId.indexed.forEach { clearSource(it) }
         flush()
     }

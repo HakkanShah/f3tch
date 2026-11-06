@@ -24,7 +24,15 @@ class CircuitBreaker(
 
     private val mutex = Mutex()
     private var consecutiveFailures = 0
-    private var openedAtMillis = 0L
+
+    /**
+     * When the circuit opened, or null if it is closed.
+     *
+     * Nullable rather than a `0L` sentinel: `0` is a legitimate instant for an
+     * injected clock, and conflating "never opened" with "opened at epoch"
+     * made the breaker silently refuse to open in exactly that case.
+     */
+    private var openedAtMillis: Long? = null
     private var probeInFlight = false
 
     suspend fun state(): State = mutex.withLock { stateLocked() }
@@ -47,7 +55,7 @@ class CircuitBreaker(
 
     suspend fun recordSuccess() = mutex.withLock {
         consecutiveFailures = 0
-        openedAtMillis = 0L
+        openedAtMillis = null
         probeInFlight = false
     }
 
@@ -61,14 +69,15 @@ class CircuitBreaker(
 
     /** Remaining time until the circuit will admit a probe, or null if closed. */
     suspend fun retryAfter(): Duration? = mutex.withLock {
+        val openedAt = openedAtMillis ?: return@withLock null
         if (stateLocked() != State.OPEN) return@withLock null
-        val elapsed = clock() - openedAtMillis
+        val elapsed = clock() - openedAt
         (openDuration.inWholeMilliseconds - elapsed).coerceAtLeast(0L).milliseconds
     }
 
     private fun stateLocked(): State {
-        if (openedAtMillis == 0L) return State.CLOSED
-        val elapsed = clock() - openedAtMillis
+        val openedAt = openedAtMillis ?: return State.CLOSED
+        val elapsed = clock() - openedAt
         return if (elapsed >= openDuration.inWholeMilliseconds) State.HALF_OPEN else State.OPEN
     }
 }

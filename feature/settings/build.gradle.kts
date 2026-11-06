@@ -18,6 +18,7 @@ dependencies {
     implementation(projects.core.index)
     implementation(projects.sources)
     implementation(projects.sync)
+    implementation(projects.core.search)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)

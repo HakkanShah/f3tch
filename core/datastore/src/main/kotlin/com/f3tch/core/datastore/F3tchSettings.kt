@@ -20,6 +20,15 @@ data class F3tchSettings(
     val bubbleVerticalFraction: Float,
     /** Honour real backdrop blur where the platform supports it. */
     val glassEnabled: Boolean,
+    /**
+     * Set `FLAG_SECURE` on the overlay window.
+     *
+     * On by default. The panel renders email subjects, file names and in-app
+     * text on top of whatever app the user is in, so any screenshot, screen
+     * recording or screen share would capture it — a leak that happens
+     * entirely outside f3tch and that the user has no way to reason about.
+     */
+    val hidePanelFromCapture: Boolean,
     val hapticsEnabled: Boolean,
     val webSearchEngine: WebSearchEngine,
     val webFallbackEnabled: Boolean,
@@ -55,6 +64,7 @@ data class F3tchSettings(
             bubbleOnRightEdge = true,
             bubbleVerticalFraction = 0.62f,
             glassEnabled = true,
+            hidePanelFromCapture = true,
             hapticsEnabled = true,
             webSearchEngine = WebSearchEngine.DUCKDUCKGO,
             webFallbackEnabled = true,

@@ -14,6 +14,18 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
             buildFeatures {
                 buildConfig = false
             }
+            defaultConfig {
+                /**
+                 * net.openid:appauth declares a `<data android:scheme="${appAuthRedirectScheme}">`
+                 * in its own manifest, and a placeholder has to be resolvable in
+                 * *every* module whose manifest merge includes it — which is any
+                 * module that transitively depends on :core:auth, including their
+                 * unit-test manifests. The real redirect scheme is set in :app from
+                 * the OAuth client id; this placeholder exists only so library
+                 * merges succeed, and is never used to receive a redirect.
+                 */
+                manifestPlaceholders["appAuthRedirectScheme"] = "f3tch.library.placeholder"
+            }
         }
     }
 }

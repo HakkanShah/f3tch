@@ -19,4 +19,7 @@ dependencies {
     implementation(libs.hilt.work)
     ksp(libs.hilt.ext.compiler)
     implementation(libs.androidx.core.ktx)
+
+    testImplementation(libs.androidx.datastore.preferences)
+    testImplementation(libs.turbine)
 }

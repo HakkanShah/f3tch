@@ -5,7 +5,7 @@ import com.f3tch.core.common.time.TimeSource
 import com.f3tch.core.database.dao.SourceStateDao
 import com.f3tch.core.database.entity.SourceStateEntity
 import com.f3tch.core.datastore.SettingsRepository
-import com.f3tch.core.index.AppSearchIndex
+import com.f3tch.core.index.IndexWriter
 import com.f3tch.core.model.SourceId
 import com.f3tch.core.model.SyncOutcome
 import com.f3tch.core.model.SyncReport
@@ -40,7 +40,13 @@ import javax.inject.Singleton
 @Singleton
 class SyncOrchestrator @Inject constructor(
     private val registry: SourceRegistry,
-    private val index: AppSearchIndex,
+    /**
+     * The interface, not `AppSearchIndex`. The orchestrator holds the most
+     * consequential policy in the app — when a cursor is invalidated, when a
+     * disabled source's data is deleted, when a server-advised backoff is
+     * honoured — and all of it has to be testable without an Android device.
+     */
+    private val index: IndexWriter,
     private val sourceStateDao: SourceStateDao,
     private val settings: SettingsRepository,
     private val permissions: SyncPermissionChecker,

@@ -88,6 +88,14 @@ internal class OverlayWindows(
      *   whole view tree survive, so showing it is a params update rather than
      *   an attach plus a fresh composition.
      */
+    /**
+     * Whether to set `FLAG_SECURE` on the panel. Driven by the user setting
+     * and applied on every params update, so toggling it takes effect on the
+     * next open without restarting the service.
+     */
+    @Volatile
+    var hideFromCapture: Boolean = true
+
     fun panelParams(interactive: Boolean): WindowManager.LayoutParams =
         WindowManager.LayoutParams().apply {
             type = overlayType
@@ -103,6 +111,13 @@ internal class OverlayWindows(
                     WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
                 softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
                     WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
+                if (hideFromCapture) {
+                    // Excludes the window from screenshots, screen recording
+                    // and screen sharing. The panel shows personal content
+                    // over other apps, so capture is a leak path the user
+                    // cannot see.
+                    flags = flags or WindowManager.LayoutParams.FLAG_SECURE
+                }
                 applyGlass(this)
             } else {
                 width = 1
