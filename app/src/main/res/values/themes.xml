@@ -2,10 +2,14 @@
 <resources>
     <style name="Theme.F3tch" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:enforceNavigationBarContrast">false</item>
-        <item name="android:enforceStatusBarContrast">false</item>
+        <!--
+          System bar colour and contrast enforcement are set programmatically
+          by `enableEdgeToEdge` in MainActivity, which does it in a
+          version-aware way (and is the only option from API 35, where the
+          framework stops honouring statusBarColor at all). Declaring
+          enforce*Contrast here as well would be redundant and needs API 29,
+          which is above minSdk.
+        -->
     </style>
 
     <style name="Theme.F3tch.Splash" parent="Theme.F3tch" />

@@ -65,6 +65,8 @@ class SettingsRepository @Inject constructor(
     }
 
     suspend fun setGlassEnabled(enabled: Boolean) = put(Keys.GLASS_ENABLED, enabled)
+
+    suspend fun setHidePanelFromCapture(hide: Boolean) = put(Keys.HIDE_FROM_CAPTURE, hide)
     suspend fun setHapticsEnabled(enabled: Boolean) = put(Keys.HAPTICS_ENABLED, enabled)
 
     // --- Search --------------------------------------------------------------
@@ -114,6 +116,7 @@ class SettingsRepository @Inject constructor(
             bubbleOnRightEdge = prefs[Keys.BUBBLE_ON_RIGHT] ?: true,
             bubbleVerticalFraction = prefs[Keys.BUBBLE_Y_FRACTION] ?: 0.62f,
             glassEnabled = prefs[Keys.GLASS_ENABLED] ?: true,
+            hidePanelFromCapture = prefs[Keys.HIDE_FROM_CAPTURE] ?: true,
             hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
             webSearchEngine = WebSearchEngine.fromKey(prefs[Keys.WEB_ENGINE]),
             webFallbackEnabled = prefs[Keys.WEB_FALLBACK] ?: true,
@@ -133,6 +136,7 @@ class SettingsRepository @Inject constructor(
         val BUBBLE_ON_RIGHT = booleanPreferencesKey("bubble_on_right")
         val BUBBLE_Y_FRACTION = floatPreferencesKey("bubble_y_fraction")
         val GLASS_ENABLED = booleanPreferencesKey("glass_enabled")
+        val HIDE_FROM_CAPTURE = booleanPreferencesKey("hide_from_capture")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val WEB_ENGINE = stringPreferencesKey("web_engine")
         val WEB_FALLBACK = booleanPreferencesKey("web_fallback")

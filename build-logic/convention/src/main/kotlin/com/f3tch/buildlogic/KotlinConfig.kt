@@ -43,6 +43,27 @@ internal fun Project.configureAndroidKotlin(android: CommonExtension) {
     android.testOptions.unitTests.isIncludeAndroidResources = true
     android.testOptions.unitTests.isReturnDefaultValues = true
 
+    android.testOptions.unitTests.all { test ->
+        /**
+         * Gradle 9 fails a test task that discovers nothing. Several f3tch
+         * modules are intentionally test-free — pure DI wiring, Compose-only
+         * UI, and `:core:model`, which is data classes and enums — and failing
+         * the whole build because they have no JVM tests would be noise rather
+         * than signal. The algorithmic cores (matching, ranking, merging,
+         * redaction, sync policy, rate limiting) are where the tests are, and
+         * CI asserts the total count so a silently-vanishing suite is still
+         * caught.
+         */
+        test.failOnNoDiscoveredTests.set(false)
+        test.testLogging {
+            events("failed")
+            showStackTraces = true
+        }
+        // Tests are pure JVM and parallel-safe; one fork per core cuts the
+        // whole-suite time roughly in half on CI.
+        test.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
+    }
+
     extensions.configure<KotlinAndroidProjectExtension> {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)

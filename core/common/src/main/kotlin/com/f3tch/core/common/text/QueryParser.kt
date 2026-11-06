@@ -20,11 +20,13 @@ import javax.inject.Singleton
  * ignoring an unknown prefix.
  */
 @Singleton
-class QueryParser internal constructor(
+class QueryParser(
     /**
      * Read per parse rather than captured, so changing the device time zone
-     * takes effect without restarting the process. Injectable for tests, which
-     * need `after:today` to mean something fixed.
+     * takes effect without restarting the process.
+     *
+     * Public so that tests in other modules can pin it: `after:today` is
+     * meaningless to assert on without a fixed zone.
      */
     private val zone: () -> ZoneId,
 ) {

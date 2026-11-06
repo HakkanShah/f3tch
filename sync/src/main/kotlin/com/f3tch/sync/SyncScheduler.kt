@@ -59,6 +59,7 @@ class SyncScheduler @Inject constructor(
     /** Called at boot, after an update, and whenever the profile changes. */
     fun schedule(profile: BatteryProfile) {
         enqueuePeriodicLocal(profile)
+        enqueuePeriodicCloud(profile)
         enqueueMaintenance()
         enqueueContentTriggers(profile)
     }
@@ -130,6 +131,58 @@ class SyncScheduler @Inject constructor(
             ExistingPeriodicWorkPolicy.UPDATE,
             request,
         )
+    }
+
+    /**
+     * Cloud sync.
+     *
+     * Every constraint here is a battery or data decision taken from the
+     * user's chosen profile rather than hard-coded: unmetered-only and
+     * charging-only are what make the Frugal profile genuinely frugal, and
+     * `setRequiresBatteryNotLow` means a low battery stops cloud sync before
+     * it stops local sync, since cloud sync is the expensive one.
+     */
+    private fun enqueuePeriodicCloud(profile: BatteryProfile) {
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(
+                if (profile.cloudRequiresUnmetered) NetworkType.UNMETERED else NetworkType.CONNECTED,
+            )
+            .setRequiresBatteryNotLow(true)
+            .setRequiresStorageNotLow(true)
+            .apply { if (profile.cloudRequiresCharging) setRequiresCharging(true) }
+            .build()
+
+        val request = PeriodicWorkRequestBuilder<CloudIndexWorker>(
+            profile.cloudSyncIntervalMinutes,
+            TimeUnit.MINUTES,
+            (profile.cloudSyncIntervalMinutes / 3).coerceAtLeast(30),
+            TimeUnit.MINUTES,
+        )
+            .setConstraints(constraints)
+            // 15 minutes, not seconds: a cloud failure is usually a quota or
+            // connectivity problem that will not have resolved in a minute.
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
+            .build()
+
+        workManager.enqueueUniquePeriodicWork(
+            WORK_PERIODIC_CLOUD,
+            ExistingPeriodicWorkPolicy.UPDATE,
+            request,
+        )
+    }
+
+    /** A cloud sync the user asked for, or one that follows a new connection. */
+    fun syncCloudNow(full: Boolean = false) {
+        val request = OneTimeWorkRequestBuilder<CloudIndexWorker>()
+            .setInputData(workDataOf(LocalIndexWorker.KEY_FULL to full))
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build(),
+            )
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
+            .build()
+        workManager.enqueueUniqueWork(WORK_CLOUD_NOW, ExistingWorkPolicy.REPLACE, request)
     }
 
     private fun enqueueMaintenance() {
@@ -208,7 +261,8 @@ class SyncScheduler @Inject constructor(
 
     fun cancelAll() {
         listOf(
-            WORK_PERIODIC_LOCAL, WORK_MAINTENANCE, WORK_SYNC_NOW, WORK_APP_REFRESH,
+            WORK_PERIODIC_LOCAL, WORK_PERIODIC_CLOUD, WORK_CLOUD_NOW,
+            WORK_MAINTENANCE, WORK_SYNC_NOW, WORK_APP_REFRESH,
             WORK_TRIGGER_CONTACTS, WORK_TRIGGER_CALLS, WORK_TRIGGER_MEDIA,
         ).forEach(workManager::cancelUniqueWork)
     }
@@ -223,6 +277,8 @@ class SyncScheduler @Inject constructor(
         const val TAG = "SyncScheduler"
 
         const val WORK_PERIODIC_LOCAL = "f3tch.local.periodic"
+        const val WORK_PERIODIC_CLOUD = "f3tch.cloud.periodic"
+        const val WORK_CLOUD_NOW = "f3tch.cloud.now"
         const val WORK_MAINTENANCE = "f3tch.maintenance"
         const val WORK_SYNC_NOW = "f3tch.sync.now"
         const val WORK_APP_REFRESH = "f3tch.apps.refresh"

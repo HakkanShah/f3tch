@@ -67,6 +67,16 @@ class F3tchTileService : TileService() {
         startTileActivity(intent)
     }
 
+    /**
+     * Starts [intent] and closes the shade.
+     *
+     * The `Intent` overload is deprecated and throws on API 34+, so the
+     * `PendingIntent` form is used there. The deprecated branch is still the
+     * only option below 34, where the `PendingIntent` overload does not
+     * exist — a tile that silently does nothing on older devices would be
+     * worse than a suppressed warning.
+     */
+    @Suppress("StartActivityAndCollapseDeprecated", "DEPRECATION")
     private fun startTileActivity(intent: Intent) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             val pending = android.app.PendingIntent.getActivity(
@@ -78,7 +88,6 @@ class F3tchTileService : TileService() {
             )
             startActivityAndCollapse(pending)
         } else {
-            @Suppress("DEPRECATION")
             startActivityAndCollapse(intent)
         }
     }

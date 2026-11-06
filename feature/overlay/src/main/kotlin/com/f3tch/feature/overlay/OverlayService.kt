@@ -121,6 +121,12 @@ class OverlayService : LifecycleService() {
         }
 
         lifecycleScope.launch {
+            settingsRepository.settings.collect { current ->
+                windows.hideFromCapture = current.hidePanelFromCapture
+                if (panelVisible) refreshPanelGlass()
+            }
+        }
+        lifecycleScope.launch {
             controller.query.collect { queryText = it }
         }
         lifecycleScope.launch {

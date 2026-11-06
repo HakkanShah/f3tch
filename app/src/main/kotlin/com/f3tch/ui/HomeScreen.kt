@@ -19,11 +19,13 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BubbleChart
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +53,7 @@ import com.f3tch.core.model.BatteryProfile
 import com.f3tch.core.model.SourceId
 import com.f3tch.core.model.WebSearchEngine
 import com.f3tch.feature.overlay.OverlayService
+import com.f3tch.feature.settings.AccountSection
 import com.f3tch.feature.search.SearchSurface
 
 /**
@@ -63,7 +66,10 @@ import com.f3tch.feature.search.SearchSurface
  * it, when it last ran — that makes an indexer trustworthy.
  */
 @Composable
-fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
+fun HomeScreen(
+    onOpenInAppIndexing: () -> Unit,
+    viewModel: HomeViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val results by viewModel.controller.results.collectAsStateWithLifecycle()
     val queryText by viewModel.controller.query.collectAsStateWithLifecycle()
@@ -141,12 +147,26 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                 }
             },
             onGlassToggle = viewModel::setGlassEnabled,
+            hideFromCapture = state.settings.hidePanelFromCapture,
+            onHideFromCaptureToggle = viewModel::setHidePanelFromCapture,
         )
 
         Spacer(Modifier.height(18.dp))
         F3tchSectionHeader(label = "What f3tch indexes", modifier = Modifier.padding(horizontal = 10.dp))
 
         SourceId.indexed.forEach { sourceId ->
+            if (sourceId == SourceId.GOOGLE_DRIVE || sourceId == SourceId.GMAIL) {
+                // Both live in the account card, which owns the OAuth grant.
+                return@forEach
+            }
+            if (sourceId == SourceId.IN_APP_CONTENT) {
+                InAppContentRow(
+                    active = state.settings.inAppIndexingActive,
+                    allowlistSize = state.settings.inAppAllowlist.size,
+                    onClick = onOpenInAppIndexing,
+                )
+                return@forEach
+            }
             SourceRow(
                 sourceId = sourceId,
                 enabled = state.settings.isEnabled(sourceId),
@@ -163,6 +183,10 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                 },
             )
         }
+
+        Spacer(Modifier.height(18.dp))
+        F3tchSectionHeader(label = "Cloud", modifier = Modifier.padding(horizontal = 10.dp))
+        AccountSection()
 
         Spacer(Modifier.height(18.dp))
         F3tchSectionHeader(label = "Battery", modifier = Modifier.padding(horizontal = 10.dp))
@@ -211,12 +235,61 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
     }
 }
 
+/**
+ * In-app indexing is a link, not a switch.
+ *
+ * It is the one source that cannot be honestly enabled from a one-line row:
+ * it needs the accessibility permission, an app picker, and enough disclosure
+ * for the consent to mean anything. A switch here would be a dark pattern.
+ */
+@Composable
+private fun InAppContentRow(
+    active: Boolean,
+    allowlistSize: Int,
+    onClick: () -> Unit,
+) {
+    Box(Modifier.padding(horizontal = 14.dp, vertical = 3.dp)) {
+        GlassElement(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(F3tchRadius.Row),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Content inside apps", style = F3tchTextStyles.ResultTitle)
+                    Text(
+                        text = when {
+                            active -> "On for $allowlistSize app(s)"
+                            else -> "Off · needs accessibility access"
+                        },
+                        style = F3tchTextStyles.ResultMeta,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.Icon(
+                    Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun OverlayCard(
     overlayEnabled: Boolean,
     glassEnabled: Boolean,
     onOverlayToggle: (Boolean) -> Unit,
     onGlassToggle: (Boolean) -> Unit,
+    hideFromCapture: Boolean,
+    onHideFromCaptureToggle: (Boolean) -> Unit,
 ) {
     Column(Modifier.padding(horizontal = 14.dp)) {
         GlassElement(
@@ -253,6 +326,19 @@ private fun OverlayCard(
                         )
                     }
                     Switch(checked = glassEnabled, onCheckedChange = onGlassToggle)
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Hide panel from screenshots", style = F3tchTextStyles.ResultTitle)
+                        Text(
+                            "The panel can show email subjects and in-app text over other " +
+                                "apps, so screenshots and screen sharing would capture it.",
+                            style = F3tchTextStyles.ResultMeta,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(checked = hideFromCapture, onCheckedChange = onHideFromCaptureToggle)
                 }
             }
         }

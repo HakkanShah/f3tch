@@ -1,9 +1,12 @@
 package com.f3tch.sources.di
 
 import com.f3tch.sources.SearchSource
+import com.f3tch.sources.accessibility.InAppContentSource
 import com.f3tch.sources.actions.SystemActionsSource
 import com.f3tch.sources.apps.AppShortcutsSource
 import com.f3tch.sources.apps.InstalledAppsSource
+import com.f3tch.sources.cloud.DriveSource
+import com.f3tch.sources.cloud.GmailSource
 import com.f3tch.sources.files.DeviceFilesSource
 import com.f3tch.sources.people.CallLogSource
 import com.f3tch.sources.people.ContactsSource
@@ -36,6 +39,12 @@ interface SourcesModule {
     @Binds @IntoSet fun contacts(impl: ContactsSource): SearchSource
 
     @Binds @IntoSet fun callLog(impl: CallLogSource): SearchSource
+
+    @Binds @IntoSet fun inAppContent(impl: InAppContentSource): SearchSource
+
+    @Binds @IntoSet fun drive(impl: DriveSource): SearchSource
+
+    @Binds @IntoSet fun gmail(impl: GmailSource): SearchSource
 
     @Binds @IntoSet fun webSearch(impl: WebSearchSource): SearchSource
 }

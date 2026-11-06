@@ -45,7 +45,7 @@ private fun F3tchApp() {
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background,
         ) {
-            HomeScreen()
+            F3tchNavHost()
         }
     }
 }

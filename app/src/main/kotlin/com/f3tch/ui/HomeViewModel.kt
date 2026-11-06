@@ -94,6 +94,10 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { settings.setGlassEnabled(enabled) }
     }
 
+    fun setHidePanelFromCapture(hide: Boolean) {
+        viewModelScope.launch { settings.setHidePanelFromCapture(hide) }
+    }
+
     fun setOverlayEnabled(enabled: Boolean) {
         viewModelScope.launch { settings.setOverlayEnabled(enabled) }
     }

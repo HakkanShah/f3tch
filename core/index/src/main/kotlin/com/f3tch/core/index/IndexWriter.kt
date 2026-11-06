@@ -37,4 +37,16 @@ interface IndexWriter {
 
     /** Number of documents currently indexed for [sourceId]. */
     suspend fun countFor(sourceId: SourceId): Int
+
+    /**
+     * Forces a durability point.
+     *
+     * Called at sync boundaries, never per write: the backing store persists
+     * lazily by design, and flushing per batch turns an incremental sync into
+     * a storm of fsyncs.
+     */
+    suspend fun flush()
+
+    /** Drops every document from every source. */
+    suspend fun clearAll()
 }

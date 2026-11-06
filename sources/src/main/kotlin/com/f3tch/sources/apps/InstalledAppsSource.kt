@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
-import android.content.pm.ResolveInfo
 import android.os.Process
 import com.f3tch.core.common.concurrent.Dispatcher
 import com.f3tch.core.common.concurrent.F3tchDispatcher
@@ -89,6 +88,12 @@ class InstalledAppsSource @Inject constructor(
         if (entries.get().isEmpty()) refresh()
     }
 
+    /**
+     * Current in-memory app list. Empty until [refresh] has run, so callers
+     * that need it populated should [ensureLoaded] first.
+     */
+    fun snapshot(): List<AppEntry> = entries.get()
+
     override suspend fun sync(
         scope: SyncScope,
         cursor: String?,
@@ -135,62 +140,76 @@ class InstalledAppsSource @Inject constructor(
         entries.get().take(limit).map { it.toResult(0f) }
 
     private fun loadEntries(): List<AppEntry> {
-        val pm = context.packageManager
         val self = context.packageName
-        val resolved = queryLauncherActivities(pm)
-
-        return resolved.asSequence()
-            .mapNotNull { info ->
-                val activity = info.activityInfo ?: return@mapNotNull null
-                val pkg = activity.packageName ?: return@mapNotNull null
-                // Hiding f3tch itself: searching for the search app is noise.
-                if (pkg == self) return@mapNotNull null
-                val label = runCatching { info.loadLabel(pm).toString() }
-                    .getOrNull()
-                    ?.takeIf { it.isNotBlank() }
-                    ?: activity.name.substringAfterLast('.')
+        return queryLauncherActivities().asSequence()
+            // Hiding f3tch itself: searching for the search app is noise.
+            .filter { it.packageName != self }
+            .map { entry ->
                 AppEntry(
-                    packageName = pkg,
-                    activityName = activity.name,
-                    label = label,
-                    normalizedLabel = TextNormalizer.normalize(label),
-                    matchTerms = buildMatchTerms(label, pkg),
+                    packageName = entry.packageName,
+                    activityName = entry.activityName,
+                    label = entry.label,
+                    normalizedLabel = TextNormalizer.normalize(entry.label),
+                    matchTerms = buildMatchTerms(entry.label, entry.packageName),
                 )
             }
             // Case-insensitive, locale-aware ordering so the zero-state list
             // and any alphabetical UI agree.
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
+            .distinctBy { "${it.packageName}/${it.activityName}" }
             .toList()
     }
 
     /**
      * Enumerates launcher activities, preferring [LauncherApps].
      *
-     * `LauncherApps` is the API actually intended for this and it returns the
-     * right thing for work profiles and for apps that hide from
-     * `queryIntentActivities`. It needs no permission. `PackageManager` is the
-     * fallback for the rare OEM build where the service is unavailable.
+     * `LauncherApps` is the API actually intended for this: it needs no
+     * permission, and it returns the right thing for work profiles and for
+     * apps that hide from `queryIntentActivities`. `PackageManager` is the
+     * fallback for the rare build where the service is unavailable.
+     *
+     * Both paths are read through [LauncherEntry] rather than through a
+     * framework type. The obvious shortcut — adapting
+     * `LauncherActivityInfo` into a `ResolveInfo` — needs
+     * `LauncherActivityInfo.getActivityInfo()`, which is **API 31+** and would
+     * crash every device between minSdk 26 and 30.
      */
-    private fun queryLauncherActivities(pm: PackageManager): List<ResolveInfo> {
+    private fun queryLauncherActivities(): List<LauncherEntry> {
         val launcherApps = context.getSystemService(LauncherApps::class.java)
         if (launcherApps != null) {
             val fromLauncher = runCatching {
                 launcherApps.getActivityList(null, Process.myUserHandle())
             }.getOrNull()
             if (!fromLauncher.isNullOrEmpty()) {
-                // Adapt to ResolveInfo-shaped data without actually needing one.
-                return fromLauncher.map { activity ->
-                    ResolveInfo().apply {
-                        activityInfo = activity.activityInfo
-                        nonLocalizedLabel = activity.label
-                    }
+                return fromLauncher.mapNotNull { activity ->
+                    val component = activity.componentName ?: return@mapNotNull null
+                    LauncherEntry(
+                        packageName = component.packageName,
+                        activityName = component.className,
+                        label = activity.label?.toString()?.takeIf { it.isNotBlank() }
+                            ?: component.className.substringAfterLast('.'),
+                    )
                 }
             }
         }
+
+        val pm = context.packageManager
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return runCatching {
             pm.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
         }.getOrDefault(emptyList())
+            .mapNotNull { info ->
+                val activityInfo = info.activityInfo ?: return@mapNotNull null
+                val pkg = activityInfo.packageName ?: return@mapNotNull null
+                LauncherEntry(
+                    packageName = pkg,
+                    activityName = activityInfo.name,
+                    label = runCatching { info.loadLabel(pm).toString() }
+                        .getOrNull()
+                        ?.takeIf { it.isNotBlank() }
+                        ?: activityInfo.name.substringAfterLast('.'),
+                )
+            }
     }
 
     private fun buildMatchTerms(label: String, packageName: String): List<String> {
@@ -216,6 +235,13 @@ class InstalledAppsSource @Inject constructor(
         )
     }
 }
+
+/** A launcher activity, independent of which API produced it. */
+private data class LauncherEntry(
+    val packageName: String,
+    val activityName: String,
+    val label: String,
+)
 
 /**
  * One launchable app, with its match terms pre-normalised.
