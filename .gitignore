@@ -1,0 +1,22 @@
+# Build output
+.gradle/
+build/
+captures/
+out/
+
+# Local configuration (never commit)
+local.properties
+secrets.properties
+*.jks
+*.keystore
+keystore.properties
+
+# IDE
+.idea/
+*.iml
+.kotlin/
+.cxx/
+
+# OS
+.DS_Store
+Thumbs.db

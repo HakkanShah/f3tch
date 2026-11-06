@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Deliberately narrow configuration.
+
+  * No `canRetrieveWindowContent` shortcuts: we only read the node tree for
+    packages the user explicitly allowlisted, and the service checks the
+    allowlist before touching any node.
+  * `notificationTimeout` throttles CONTENT_CHANGED storms at the framework
+    level, before events reach our process at all — this is the single most
+    important battery knob for an accessibility-based indexer.
+  * No TYPE_VIEW_TEXT_CHANGED / TYPE_VIEW_TEXT_SELECTION_CHANGED: f3tch has no
+    reason to observe keystrokes, so it does not ask to.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRetrieveInteractiveWindows|flagReportViewIds"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/a11y_service_description"
+    android:notificationTimeout="1000"
+    android:settingsActivity="com.f3tch.ui.MainActivity"
+    android:summary="@string/a11y_service_label" />
