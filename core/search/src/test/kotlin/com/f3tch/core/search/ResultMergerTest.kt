@@ -8,6 +8,8 @@ import com.f3tch.core.model.SearchResult
 import com.f3tch.core.model.SecondaryAction
 import com.f3tch.core.model.SourceId
 import com.google.common.truth.Truth.assertThat
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.Test
 
 class ResultMergerTest {
@@ -23,7 +25,7 @@ class ResultMergerTest {
         snippet: String? = null,
         subtitle: String? = null,
         phase: SearchPhase = SearchPhase.LOCAL_INDEX,
-        secondaryActions: List<SecondaryAction> = emptyList(),
+        secondaryActions: ImmutableList<SecondaryAction> = persistentListOf(),
     ) = SearchResult(
         id = id,
         sourceId = sourceId,
@@ -85,7 +87,7 @@ class ResultMergerTest {
             "Maps", 0.3f,
             snippet = "snippet",
             subtitle = "subtitle",
-            secondaryActions = listOf(
+            secondaryActions = persistentListOf(
                 SecondaryAction("a", "Act", "copy", LaunchAction.CopyText("x")),
             ),
         )

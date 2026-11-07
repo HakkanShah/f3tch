@@ -108,6 +108,38 @@ android {
         // f3tch is actually translated.
         localeFilters += listOf("en")
     }
+
+    /**
+     * Per-ABI APKs.
+     *
+     * ### Why this is the single biggest size win available
+     *
+     * f3tch measures ~16MB as a universal APK, and **85% of that is native
+     * code** — almost entirely `libicing.so`, the search engine behind
+     * AppSearch's local storage, shipped once per ABI. The DEX is only ~1.9MB
+     * compressed, and R8 already strips it well (material-icons-extended, for
+     * instance, contributes zero retained classes).
+     *
+     * A real device needs exactly one ABI. Splitting takes the arm64 APK —
+     * which is every modern phone — from ~16MB to ~6MB, without removing a
+     * single feature.
+     *
+     * `isUniversalApk` stays on because a universal APK is still the
+     * convenient thing to hand someone for sideloading when you do not know
+     * their device, and emulators need x86_64.
+     *
+     * For Play, `bundleRelease` makes this moot: an App Bundle does the same
+     * split server-side and is the required format anyway. This block exists
+     * for direct distribution.
+     */
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = true
+        }
+    }
 }
 
 dependencies {

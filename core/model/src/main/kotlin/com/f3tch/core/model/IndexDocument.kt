@@ -1,5 +1,6 @@
 package com.f3tch.core.model
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -64,6 +65,7 @@ data class IndexDocument(
 )
 
 /** How to obtain a result's icon at render time, without storing bitmaps. */
+@Immutable
 @Serializable
 sealed interface IconRef {
     @Serializable

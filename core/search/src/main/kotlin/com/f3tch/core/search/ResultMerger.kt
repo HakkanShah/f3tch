@@ -3,6 +3,9 @@ package com.f3tch.core.search
 import com.f3tch.core.model.ResultCategory
 import com.f3tch.core.model.SearchResult
 import com.f3tch.core.model.SourceId
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -32,8 +35,8 @@ class ResultMerger @Inject constructor() {
     fun merge(
         candidates: List<SearchResult>,
         maxTotal: Int = DEFAULT_MAX_TOTAL,
-    ): List<ResultSection> {
-        if (candidates.isEmpty()) return emptyList()
+    ): ImmutableList<ResultSection> {
+        if (candidates.isEmpty()) return persistentListOf()
 
         // Highest score wins a duplicate. LinkedHashMap keeps first-seen order
         // stable so that a re-merge with the same inputs is deterministic.
@@ -65,7 +68,7 @@ class ResultMerger @Inject constructor() {
             budget -= taken.size
             sections += ResultSection(
                 category = category,
-                results = taken,
+                results = taken.toImmutableList(),
                 truncated = sorted.size > taken.size,
             )
         }
@@ -73,11 +76,11 @@ class ResultMerger @Inject constructor() {
         grouped[ResultCategory.WEB]?.let { webRows ->
             val taken = webRows.take(ResultCategory.WEB.softCap)
             if (taken.isNotEmpty()) {
-                sections += ResultSection(ResultCategory.WEB, taken)
+                sections += ResultSection(ResultCategory.WEB, taken.toImmutableList())
             }
         }
 
-        return sections
+        return sections.toImmutableList()
     }
 
     /**

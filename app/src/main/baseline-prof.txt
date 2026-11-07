@@ -1,0 +1,106 @@
+# ---------------------------------------------------------------------------
+# f3tch baseline profile
+#
+# Rules here are AOT-compiled at install time instead of being interpreted
+# then JIT'd, and they also drive DEX layout so the startup path lands in
+# contiguous pages. Typical effect on a cold start of this shape is 20-30%.
+#
+# HAND-AUTHORED, and that matters. A generated profile (from the
+# androidx.baselineprofile plugin driving a Macrobenchmark on a real device)
+# is strictly better because it records what actually ran, in order. These
+# rules cover the paths f3tch is *known* to execute on a cold start and on the
+# first overlay open, which is most of the value, but they are a stand-in
+# until docs/ROADMAP.md item 1.1 lands and the profile can be generated.
+#
+# Syntax: H = hot, S = startup, P = post-startup.
+# ---------------------------------------------------------------------------
+
+# --- Application + DI entry ------------------------------------------------
+HSPLcom/f3tch/F3tchApplication;-><init>()V
+HSPLcom/f3tch/F3tchApplication;->onCreate()V
+HSPLcom/f3tch/F3tchApplication;->getWorkManagerConfiguration()Landroidx/work/Configuration;
+HSPLcom/f3tch/Hilt_F3tchApplication;->onCreate()V
+HSPLcom/f3tch/Hilt_F3tchApplication;->generatedComponent()Ljava/lang/Object;
+HSPLcom/f3tch/di/**->**(**)**
+
+# --- Activity + first frame ------------------------------------------------
+HSPLcom/f3tch/ui/MainActivity;-><init>()V
+HSPLcom/f3tch/ui/MainActivity;->onCreate(Landroid/os/Bundle;)V
+HSPLcom/f3tch/ui/F3tchNavHostKt;->**(**)**
+HSPLcom/f3tch/ui/HomeScreenKt;->**(**)**
+HSPLcom/f3tch/ui/HomeViewModel;-><init>(**)V
+
+# --- Theme + glass: every surface goes through these on first draw ----------
+HSPLcom/f3tch/core/designsystem/theme/F3tchThemeKt;->**(**)**
+HSPLcom/f3tch/core/designsystem/theme/ColorKt;->**(**)**
+HSPLcom/f3tch/core/designsystem/theme/TypeKt;->**(**)**
+HSPLcom/f3tch/core/designsystem/theme/ShapeKt;->**(**)**
+HSPLcom/f3tch/core/designsystem/theme/F3tchMotion;->**(**)**
+HSPLcom/f3tch/core/designsystem/glass/GlassSurfaceKt;->**(**)**
+HSPLcom/f3tch/core/designsystem/glass/GlassStyle;->**(**)**
+HSPLcom/f3tch/core/designsystem/glass/GlassCapability;->**(**)**
+
+# --- Search components rendered on the very first frame --------------------
+HSPLcom/f3tch/core/designsystem/component/SearchFieldKt;->**(**)**
+HSPLcom/f3tch/core/designsystem/component/ResultRowKt;->**(**)**
+HSPLcom/f3tch/core/designsystem/component/SectionHeaderKt;->**(**)**
+HSPLcom/f3tch/core/designsystem/component/ChipsKt;->**(**)**
+HSPLcom/f3tch/core/designsystem/icon/F3tchIcons;->**(**)**
+HSPLcom/f3tch/core/designsystem/icon/AppIconLoader;->**(**)**
+HSPLcom/f3tch/core/designsystem/icon/AppIconLoaderKt;->**(**)**
+
+# --- The search hot path: these run on every keystroke ---------------------
+HSPLcom/f3tch/core/common/text/TextNormalizer;->**(**)**
+HSPLcom/f3tch/core/common/text/Fuzzy;->**(**)**
+HSPLcom/f3tch/core/common/text/QueryParser;->**(**)**
+HSPLcom/f3tch/core/search/UnifiedSearch;->**(**)**
+HSPLcom/f3tch/core/search/ResultMerger;->**(**)**
+HSPLcom/f3tch/core/search/InstantResultProvider;->**(**)**
+HSPLcom/f3tch/core/search/ZeroStateProvider;->**(**)**
+HSPLcom/f3tch/core/search/SearchResults;-><init>(**)V
+HSPLcom/f3tch/core/search/ResultSection;-><init>(**)V
+HSPLcom/f3tch/core/index/ranking/Scorer;->**(**)**
+HSPLcom/f3tch/core/index/QueryEngine;->**(**)**
+HSPLcom/f3tch/core/index/AppSearchIndex;->**(**)**
+HSPLcom/f3tch/core/index/DocumentMapper;->**(**)**
+HSPLcom/f3tch/core/index/schema/F3tchSchema;->**(**)**
+HSPLcom/f3tch/feature/search/SearchController;->**(**)**
+HSPLcom/f3tch/feature/search/SearchPanelKt;->**(**)**
+HSPLcom/f3tch/feature/search/SearchSurfaceKt;->**(**)**
+
+# --- Model types: allocated per result, per keystroke ----------------------
+HSPLcom/f3tch/core/model/SearchResult;-><init>(**)V
+HSPLcom/f3tch/core/model/SearchResult;->getDedupeKey()Ljava/lang/String;
+HSPLcom/f3tch/core/model/SearchQuery;-><init>(**)V
+HSPLcom/f3tch/core/model/QueryFilters;->**(**)**
+HSPLcom/f3tch/core/model/IndexDocument;-><init>(**)V
+HSPLcom/f3tch/core/model/LaunchAction$**;-><init>(**)V
+HSPLcom/f3tch/core/model/IconRef$**;-><init>(**)V
+HSPLcom/f3tch/core/model/SourceId;->**(**)**
+HSPLcom/f3tch/core/model/ResultCategory;->**(**)**
+
+# --- Overlay: cold path when the service starts, hot when the panel opens --
+HSPLcom/f3tch/feature/overlay/OverlayService;->**(**)**
+HSPLcom/f3tch/feature/overlay/OverlayWarmUp;->**(**)**
+HSPLcom/f3tch/feature/overlay/OverlayPanelKt;->**(**)**
+HSPLcom/f3tch/feature/overlay/OverlayTrampolineActivity;->**(**)**
+HSPLcom/f3tch/feature/overlay/internal/OverlayWindows;->**(**)**
+HSPLcom/f3tch/feature/overlay/internal/OverlayWindowHost;->**(**)**
+HSPLcom/f3tch/feature/overlay/internal/OverlayRootView;->**(**)**
+# The bubble's draw and touch handling run per frame while dragging.
+HSPLcom/f3tch/feature/overlay/internal/BubbleView;->onDraw(Landroid/graphics/Canvas;)V
+HSPLcom/f3tch/feature/overlay/internal/BubbleView;->onTouchEvent(Landroid/view/MotionEvent;)Z
+HSPLcom/f3tch/feature/overlay/internal/BubbleView;->onMeasure(II)V
+HSPLcom/f3tch/feature/overlay/internal/Spring;->**(**)**
+
+# --- Settings read on every search --------------------------------------
+HSPLcom/f3tch/core/datastore/SettingsRepository;->**(**)**
+HSPLcom/f3tch/core/datastore/F3tchSettings;->**(**)**
+
+# --- Instant source: matched synchronously on the keystroke ---------------
+HSPLcom/f3tch/sources/apps/InstalledAppsSource;->**(**)**
+HSPLcom/f3tch/sources/apps/AppEntry;->**(**)**
+HSPLcom/f3tch/sources/apps/TopK;->**(**)**
+HSPLcom/f3tch/sources/actions/SystemActionsSource;->**(**)**
+HSPLcom/f3tch/sources/actions/ActionEntry;->**(**)**
+HSPLcom/f3tch/sources/web/WebSearchSource;->**(**)**
