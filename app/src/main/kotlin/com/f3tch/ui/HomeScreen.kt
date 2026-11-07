@@ -76,6 +76,12 @@ fun HomeScreen(
     // OpenDocumentTree, not OpenDocument: a one-off file grant would have to
     // be re-asked for every file, whereas a tree grant survives restarts and
     // covers everything the user put inside it.
+    // Launched for a result so the role can be re-read afterwards: the answer
+    // is the system's to collect, not ours to assume.
+    val assistantRequest = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { viewModel.refreshDeviceState() }
+
     val folderPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree(),
     ) { uri -> uri?.let(viewModel::addIndexedFolder) }
@@ -83,7 +89,7 @@ fun HomeScreen(
     // Accessibility is granted in Android settings, outside this app, so the
     // only reliable moment to re-read it is when the user comes back.
     LifecycleResumeEffect(Unit) {
-        viewModel.refreshAccessibilityGrant()
+        viewModel.refreshDeviceState()
         onPauseOrDispose { }
     }
 
@@ -165,6 +171,9 @@ fun HomeScreen(
                     bottomInset = insets.calculateBottomPadding(),
                     onOpenInAppIndexing = onOpenInAppIndexing,
                     onAddFolder = { folderPicker.launch(null) },
+                    onRequestAssistant = {
+                        AssistRole.requestIntent(context)?.let(assistantRequest::launch)
+                    },
                     onSourceToggle = { sourceId, enable ->
                         viewModel.setSourceEnabled(sourceId, enable)
                         if (enable) {

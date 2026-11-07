@@ -24,6 +24,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -34,6 +35,7 @@ import javax.inject.Inject
 import com.f3tch.sources.accessibility.AccessibilityGrant
 import android.content.Intent
 import android.net.Uri
+import com.f3tch.core.designsystem.glass.GlassCapability
 
 /**
  * State for the in-app screen.
@@ -66,8 +68,43 @@ class HomeViewModel @Inject constructor(
      */
     private val accessibilityGranted = MutableStateFlow(accessibilityGrant.isGranted())
 
-    fun refreshAccessibilityGrant() {
+    /**
+     * Whether the compositor will actually honour a backdrop blur right now.
+     *
+     * Not a static capability: it is false on hardware that cannot afford it,
+     * on emulators, and the moment battery saver engages. Reporting it is the
+     * difference between "glass is off" and "this device will not do glass",
+     * which look identical and have completely different answers.
+     */
+    private val glassCapability = GlassCapability(context)
+    private val blurAvailable = MutableStateFlow(glassCapability.isBlurAvailable())
+
+    /** Whether f3tch is the device assistant, i.e. owns the assist gesture. */
+    private val assistantHeld = MutableStateFlow(AssistRole.isHeld(context))
+
+    /**
+     * The three facts the app does not own, carried together.
+     *
+     * Grouped because `combine` only has typed overloads up to five flows and
+     * the vararg form past that erases every parameter to Any — which turns a
+     * later reordering into a silent runtime cast failure rather than a
+     * compile error. They also change together, on resume.
+     */
+    private data class DeviceState(
+        val accessibilityGranted: Boolean,
+        val blurAvailable: Boolean,
+        val assistantHeld: Boolean,
+    )
+
+    private val deviceState: Flow<DeviceState> =
+        combine(accessibilityGranted, blurAvailable, assistantHeld) { granted, blur, assistant ->
+            DeviceState(granted, blur, assistant)
+        }
+
+    fun refreshDeviceState() {
         accessibilityGranted.value = accessibilityGrant.isGranted()
+        blurAvailable.value = glassCapability.isBlurAvailable()
+        assistantHeld.value = AssistRole.isHeld(context)
     }
 
     val uiState: StateFlow<HomeUiState> =
@@ -75,12 +112,14 @@ class HomeViewModel @Inject constructor(
             settings.settings,
             sourceStateDao.observeAll(),
             lastCrash,
-            accessibilityGranted,
-        ) { current, states, crash, granted ->
+            deviceState,
+        ) { current, states, crash, device ->
             HomeUiState(
                 settings = current,
                 lastCrash = crash,
-                accessibilityGranted = granted,
+                accessibilityGranted = device.accessibilityGranted,
+                blurAvailable = device.blurAvailable,
+                assistantHeld = device.assistantHeld,
                 sourceStatus = states.associate { entity ->
                     entity.sourceKey to SourceStatusUi(
                         documentCount = entity.documentCount,
@@ -216,7 +255,25 @@ data class HomeUiState(
     val lastCrash: String?,
     /** Whether Android itself has the accessibility service switched on. */
     val accessibilityGranted: Boolean = false,
+    /** Whether the compositor will honour a backdrop blur right now. */
+    val blurAvailable: Boolean = false,
+    /** Whether f3tch holds the assistant role, i.e. owns the assist gesture. */
+    val assistantHeld: Boolean = false,
 ) {
+    /**
+     * What to say under "Blur what's behind".
+     *
+     * The switch alone could not distinguish "you turned this off" from "this
+     * device will not do it" from "battery saver killed it", which look the
+     * same on screen and have completely different fixes.
+     */
+    val blurStatus: String
+        get() = when {
+            !settings.glassEnabled -> "Off"
+            blurAvailable -> "On \u2014 blurring what is behind the panel"
+            else -> "Unavailable right now \u2014 battery saver, or this device cannot blur"
+        }
+
     /**
      * What to say under "Content inside apps" on the settings list.
      *

@@ -123,7 +123,29 @@
             android:exported="true"
             android:noHistory="true"
             android:taskAffinity=""
-            android:theme="@style/Theme.F3tch.Invisible" />
+            android:theme="@style/Theme.F3tch.Invisible">
+
+            <!--
+              Lets f3tch be chosen as the device assistant, so the assist
+              gesture - long-press home, or the swipe-in from a bottom corner
+              on gesture navigation - opens the panel.
+
+              This is the closest Android allows to "replace the search I
+              reach for". A launcher's own drawer search field belongs to the
+              launcher and there is no API to substitute for it; the assist
+              gesture is a system-wide slot the user can reassign, and it is
+              reachable from inside any app rather than only from the home
+              screen.
+
+              ASSIST is also what the QS tile and launcher shortcut already
+              route through, which is why it lands on the trampoline rather
+              than on a new activity.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
 
         <service
             android:name="com.f3tch.feature.overlay.OverlayService"

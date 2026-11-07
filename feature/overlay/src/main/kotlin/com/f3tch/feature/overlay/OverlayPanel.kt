@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -77,7 +78,28 @@ fun OverlayPanel(
                             ambientColor = Color.Black,
                             spotColor = Color.Black,
                         )
-                        .heightIn(max = PANEL_MAX_HEIGHT),
+                        // Fixed once there is a query, not wrapped.
+                        //
+                        // This is what stops the panel jumping as you type.
+                        // The window is WRAP_CONTENT, results arrive in three
+                        // waves (instant, index, remote), and every wave that
+                        // added or removed a row resized the window and moved
+                        // it — up to three times per keystroke, on a surface
+                        // anchored to the bottom of the screen, so the whole
+                        // panel visibly hopped under the user's thumb.
+                        //
+                        // Deliberately not animated between the two heights:
+                        // animating would resize the window on every frame of
+                        // the animation, which is the same bug with better
+                        // manners. One resize on the first keystroke, then
+                        // nothing.
+                        .then(
+                            if (queryText.isEmpty()) {
+                                Modifier.heightIn(max = PANEL_MAX_HEIGHT)
+                            } else {
+                                Modifier.height(PANEL_MAX_HEIGHT)
+                            },
+                        ),
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(F3tchRadius.Panel),
                 ) {
                     Column(Modifier.padding(top = 10.dp, bottom = 6.dp)) {

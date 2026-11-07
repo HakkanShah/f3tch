@@ -60,15 +60,16 @@ class GlassCapability(private val context: Context) {
     }
 
     companion object {
-        /**
+/**
          * Backdrop blur radius, in px.
          *
-         * 48px is roughly where text behind the panel stops being legible as
-         * text while the colour and luminance of the wallpaper still read
-         * through — which is the entire point. Going much higher costs GPU
-         * time for an effect no one can distinguish.
+         * 80px, up from 48. At 48 the blur was there but reading as a plain
+         * translucent fill — enough to destroy the text behind, not enough to
+         * look like frosted glass, which is the worst of both. The compositor
+         * does this work, so the cost of the larger radius is the compositor's
+         * rather than a per-frame cost to f3tch.
          */
-        const val BLUR_BEHIND_RADIUS_PX = 48
+        const val BLUR_BEHIND_RADIUS_PX = 80
 
         /** Blur applied within the panel's own background. */
         const val BACKGROUND_BLUR_RADIUS_PX = 36
@@ -78,7 +79,7 @@ class GlassCapability(private val context: Context) {
          * stronger than the blur path's dim, because dim is then carrying all
          * of the separation on its own.
          */
-        const val DIM_WITH_BLUR = 0.22f
+        const val DIM_WITH_BLUR = 0.28f
         const val DIM_WITHOUT_BLUR = 0.46f
     }
 }

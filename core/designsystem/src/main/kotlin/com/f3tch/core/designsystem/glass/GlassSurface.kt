@@ -39,7 +39,14 @@ data class GlassStyle(
 ) {
     companion object {
         /** Window blur is live: lean on it and stay properly translucent. */
-        val Blurred = GlassStyle(panelAlpha = 0.62f, elementAlpha = 0.10f, blurred = true)
+/**
+         * Markedly more transparent than it was (0.62), because the backdrop
+         * blur behind it is now strong enough to carry legibility on its own.
+         * At 0.62 over a blurred backdrop the panel was doing the blur's job
+         * twice and the effect read as flat grey: the wallpaper's colour and
+         * luminance, which is the whole point of glass, never came through.
+         */
+        val Blurred = GlassStyle(panelAlpha = 0.46f, elementAlpha = 0.12f, blurred = true)
 
         /**
          * No window blur. Translucency now costs legibility instead of buying

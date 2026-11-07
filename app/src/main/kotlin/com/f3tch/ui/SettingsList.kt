@@ -43,6 +43,7 @@ internal fun SettingsList(
     bottomInset: Dp,
     onOpenInAppIndexing: () -> Unit,
     onAddFolder: () -> Unit,
+    onRequestAssistant: () -> Unit,
     onSourceToggle: (SourceId, Boolean) -> Unit,
     onOverlayToggle: (Boolean) -> Unit,
     viewModel: HomeViewModel,
@@ -66,7 +67,7 @@ internal fun SettingsList(
                 RowDivider()
                 SettingRow(
                     title = "Blur what's behind",
-                    subtitle = "Off automatically when the device can't, or in battery saver",
+                    subtitle = state.blurStatus,
                     icon = F3tchIcons.Blur,
                     iconTint = F3tchTints.Teal,
                     checked = state.settings.glassEnabled,
@@ -80,6 +81,23 @@ internal fun SettingsList(
                     iconTint = F3tchTints.Sage,
                     checked = state.settings.hidePanelFromCapture,
                     onCheckedChange = viewModel::setHidePanelFromCapture,
+                )
+            }
+        }
+
+        item(key = "assist") {
+            SettingsGroup {
+                SettingRow(
+                    title = "Open with the assist gesture",
+                    subtitle = if (state.assistantHeld) {
+                        "On \u2014 long-press home, or swipe in from a bottom corner"
+                    } else {
+                        "Make f3tch the device assistant"
+                    },
+                    icon = F3tchIcons.Bubble,
+                    iconTint = F3tchTints.Amber,
+                    onClick = onRequestAssistant,
+                    showChevron = true,
                 )
             }
         }
