@@ -17,7 +17,11 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.f3tch.core.designsystem.component.F3tchChip
 import com.f3tch.core.designsystem.component.F3tchSearchField
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.Color
 import com.f3tch.core.designsystem.icon.F3tchIcons
+import com.f3tch.feature.overlay.OverlayPanel
 import com.f3tch.core.designsystem.theme.F3tchTextStyles
 import com.f3tch.core.designsystem.theme.F3tchTints
 import com.f3tch.core.designsystem.theme.F3tchTheme
@@ -183,6 +187,37 @@ class DesignRenderTest {
             }
         }
         capture("results-dark.png")
+    }
+
+    @Test
+    fun `render the floating overlay panel`() {
+        compose.setContent {
+            // A stand-in for the app underneath. The overlay is never seen on
+            // black — it is always on top of someone else's content, and the
+            // panel has to read against that, not against a void.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFF2A2622)),
+            ) {
+                Column(
+                    Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Bottom,
+                ) {
+                    OverlayPanel(
+                        queryText = "inv",
+                        results = sampleResults(),
+                        blurActive = true,
+                        iconLoader = null,
+                        onQueryChange = {},
+                        onResultClick = {},
+                        onSubmit = {},
+                    )
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
+        }
+        capture("overlay-dark.png")
     }
 
     private fun sampleResults(): SearchResults {

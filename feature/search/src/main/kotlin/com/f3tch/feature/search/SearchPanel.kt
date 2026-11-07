@@ -70,6 +70,15 @@ fun SearchPanel(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(vertical = 6.dp),
     emptyMessage: String = "No matches on this device",
+    /**
+     * Whether each category gets its own card.
+     *
+     * True in the app, where rows would otherwise float on the page. False in
+     * the overlay, where the glass panel is already the container — nesting a
+     * card inside it produces a box in a box and twice as many edges as the
+     * eye needs.
+     */
+    grouped: Boolean = true,
 ) {
     val listState = rememberLazyListState()
 
@@ -109,7 +118,7 @@ fun SearchPanel(
             // a scatter of cards rather than one scannable column.
             verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
-                    panelSections(rows)
+                    panelSections(rows, grouped)
                 }
             }
         }
@@ -136,14 +145,18 @@ fun SearchPanel(
  * backgrounds with position-dependent corner rounding) is a lot of machinery
  * for a list that fits on two screens.
  */
-private fun LazyListScope.panelSections(sections: List<PanelSection>) {
+private fun LazyListScope.panelSections(sections: List<PanelSection>, grouped: Boolean) {
     sections.forEach { section ->
         item(key = "s:${section.label}", contentType = SECTION_TYPE) {
-            Column(Modifier.padding(bottom = 10.dp)) {
+            Column(Modifier.padding(bottom = if (grouped) 10.dp else 2.dp)) {
                 F3tchSectionHeader(label = section.label, trailingLabel = section.trailing)
-                SectionCard {
-                    section.results.forEach { result ->
-                        ResultRowBinding(result)
+                if (grouped) {
+                    SectionCard {
+                        section.results.forEach { ResultRowBinding(it) }
+                    }
+                } else {
+                    Column(Modifier.padding(horizontal = 4.dp)) {
+                        section.results.forEach { ResultRowBinding(it) }
                     }
                 }
             }

@@ -5,7 +5,6 @@ import com.f3tch.core.index.schema.F3tchSchema
 import com.f3tch.core.model.ResultCategory
 import com.f3tch.core.model.SearchQuery
 import com.f3tch.core.model.SourceId
-import com.f3tch.core.common.text.TextNormalizer
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -46,73 +45,70 @@ class QueryEngine @Inject constructor(
 ) {
 
     /**
-     * Blend of relevance, the static per-document prior, and app-reported usage.
+     * The AppSearch query string for [query].
      *
-     * `documentScore()` is 0..1000 (see [DocumentMapper.documentScore]) so it is
-     * scaled down to sit alongside a relevance score of order 1. `usageCount`
-     * is passed through `log` so that the difference between 1 and 5 launches
-     * counts for much more than between 100 and 105 — otherwise a single
-     * heavily-used app would pin itself to the top of every unrelated query.
+     * Plain normalised tokens, with no trailing `*`. The spec sets
+     * `TERM_MATCH_PREFIX`, which already treats every term as a prefix, so an
+     * explicit wildcard is redundant — and every extra character in a query
+     * string is another chance to hit the query language's grammar.
+     *
+     * Safety of the input is handled upstream: [TextNormalizer.normalize]
+     * strips everything that is not a letter or digit, so the operators
+     * AppSearch understands (`:`, `-`, `(`, `)`, `"`) can never reach the
+     * parser, and the boolean keywords are uppercase-only so a lowercased
+     * "and" is just a word.
      */
-    private val rankingExpression: String =
-        "this.relevanceScore() " +
-            "+ 0.0012 * this.documentScore() " +
-            "+ 0.45 * log(1 + this.usageCount($USAGE_TYPE_APP))"
-
-    /** Weights per indexed property; absent properties default to 1.0. */
-    private val propertyWeights: Map<String, Double> = mapOf(
-        F3tchSchema.TITLE to 5.0,
-        F3tchSchema.KEYWORDS to 3.0,
-        F3tchSchema.EMAILS to 2.5,
-        F3tchSchema.SUBTITLE to 1.5,
-        F3tchSchema.BODY to 1.0,
-    )
-
-    /** The AppSearch query string for [query]. */
     fun queryExpression(query: SearchQuery): String {
-        val base = TextNormalizer.prefixQuery(query.normalized)
+        val base = query.normalized
         val from = query.filters.from
-        // `from:` is folded into the text query rather than a property filter so
-        // it can match a display name, an address local-part or a domain — the
-        // RFC822 tokenizer on `emails` makes all three work.
-        return if (from.isNullOrBlank()) base else listOf(base, from).filter { it.isNotEmpty() }.joinToString(" ")
+        // `from:` folds into the text rather than a property filter so it can
+        // match a display name, an address local-part or a domain.
+        return if (from.isNullOrBlank()) base else "$base $from".trim()
     }
 
     /**
-     * Builds the spec for a normal unified search.
+     * Builds the spec for a unified search.
      *
-     * @param resultsPerPage how many rows to fetch per page; keep small, the
-     *   overlay shows a handful and every extra row is deserialisation work on
-     *   the critical path.
-     * @param wantSnippets snippets cost extra work in the index, so they are
-     *   only requested when the query is long enough that a highlight actually
-     *   helps the user tell two results apart.
+     * ### Deliberately minimal, after this went wrong
+     *
+     * An earlier version added an advanced ranking expression, per-property
+     * weights, and `setSearchSourceLogTag`. Searching then returned **nothing**
+     * from the index — apps and the web row still appeared because those come
+     * from memory, so the box looked alive while being broken.
+     *
+     * Two causes, both the same mistake. `setSearchSourceLogTag` is gated on
+     * `Features.SEARCH_SPEC_SET_SEARCH_SOURCE_LOG_TAG` and throws where it is
+     * unsupported — and it was called unconditionally. The ranking expression
+     * is a *string* parsed by the index at query time, so a single unsupported
+     * function in it fails the whole query at runtime with nothing to catch at
+     * compile time.
+     *
+     * Neither was load-bearing. Ranking is done client-side by
+     * [com.f3tch.core.index.ranking.Scorer], which can express match-kind
+     * ordering and per-user history that an index expression cannot; the log
+     * tag was telemetry. So the spec is now only what the index demonstrably
+     * supports — the same shape as the count query, which worked throughout.
+     *
+     * Anything added back here needs testing on a device first. A spec that
+     * fails produces zero results, not an error the user can see.
      */
     fun buildSpec(
         query: SearchQuery,
         resultsPerPage: Int = DEFAULT_PAGE_SIZE,
         wantSnippets: Boolean = query.normalized.length >= SNIPPET_MIN_QUERY,
     ): SearchSpec {
-        val features = index.features
         val builder = SearchSpec.Builder()
             .addFilterSchemas(F3tchSchema.SCHEMA_TYPE)
+            // Every term is a prefix: a search box that only matches whole
+            // words feels broken while you are still typing.
             .setTermMatch(SearchSpec.TERM_MATCH_PREFIX)
             .setResultCountPerPage(resultsPerPage)
+            .setRankingStrategy(SearchSpec.RANKING_STRATEGY_RELEVANCE_SCORE)
             .setOrder(SearchSpec.ORDER_DESCENDING)
 
-        // Namespace filters are the cheapest possible narrowing: they exclude
+        // Namespace filters are the cheapest narrowing there is: they exclude
         // whole sources before any term matching happens.
         namespacesFor(query).takeIf { it.isNotEmpty() }?.let { builder.addFilterNamespaces(it) }
-
-        if (features.advancedRanking) {
-            builder.setRankingStrategy(rankingExpression)
-        } else {
-            builder.setRankingStrategy(SearchSpec.RANKING_STRATEGY_RELEVANCE_SCORE)
-        }
-
-        if (features.propertyWeights) {
-            builder.setPropertyWeights(F3tchSchema.SCHEMA_TYPE, propertyWeights)
-        }
 
         if (wantSnippets) {
             builder.setSnippetCount(resultsPerPage)
@@ -120,16 +116,23 @@ class QueryEngine @Inject constructor(
                 .setMaxSnippetSize(MAX_SNIPPET_SIZE)
         }
 
-        // Spread results across sources instead of letting one namespace fill
-        // the page. Without this, a 40k-document media library buries Drive.
-        builder.setResultGrouping(
-            SearchSpec.GROUPING_TYPE_PER_NAMESPACE,
-            MAX_PER_NAMESPACE,
-        )
-
-        builder.setSearchSourceLogTag(LOG_TAG)
         return builder.build()
     }
+
+    /**
+     * The barest spec that can possibly work: schema filter and nothing else.
+     *
+     * Used as a fallback when the normal spec returns no results at all. It
+     * mirrors the count query, which is known to work on real devices, so if
+     * this one also returns nothing the index genuinely has no match rather
+     * than the spec having been rejected.
+     */
+    fun buildFallbackSpec(resultsPerPage: Int = DEFAULT_PAGE_SIZE): SearchSpec =
+        SearchSpec.Builder()
+            .addFilterSchemas(F3tchSchema.SCHEMA_TYPE)
+            .setTermMatch(SearchSpec.TERM_MATCH_PREFIX)
+            .setResultCountPerPage(resultsPerPage)
+            .build()
 
     /**
      * Spec for the zero-state list shown before anything is typed: the most
@@ -141,8 +144,6 @@ class QueryEngine @Inject constructor(
             .setRankingStrategy(SearchSpec.RANKING_STRATEGY_USAGE_LAST_USED_TIMESTAMP)
             .setOrder(SearchSpec.ORDER_DESCENDING)
             .setResultCountPerPage(resultsPerPage)
-            .setResultGrouping(SearchSpec.GROUPING_TYPE_PER_NAMESPACE, ZERO_STATE_PER_NAMESPACE)
-            .setSearchSourceLogTag(LOG_TAG)
             .build()
 
     /** Namespaces to search, honouring `in:` filters. Empty means "all". */
@@ -157,19 +158,9 @@ class QueryEngine @Inject constructor(
     }
 
     companion object {
-        /**
-         * AppSearch's usage-report type for app-reported usage (as opposed to
-         * system-reported). f3tch reports its own launches, so this is the
-         * counter that matters.
-         */
-        internal const val USAGE_TYPE_APP = 1
-
         const val DEFAULT_PAGE_SIZE = 40
         const val ZERO_STATE_PAGE_SIZE = 24
-        private const val MAX_PER_NAMESPACE = 8
-        private const val ZERO_STATE_PER_NAMESPACE = 4
         private const val MAX_SNIPPET_SIZE = 160
         private const val SNIPPET_MIN_QUERY = 3
-        private const val LOG_TAG = "f3tch-unified"
     }
 }

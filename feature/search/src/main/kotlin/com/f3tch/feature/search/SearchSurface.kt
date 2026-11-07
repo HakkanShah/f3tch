@@ -52,6 +52,8 @@ fun SearchSurface(
     modifier: Modifier = Modifier,
     autoFocus: Boolean = true,
     listPadding: PaddingValues = PaddingValues(vertical = 6.dp),
+    /** See [SearchPanel]: false inside the overlay, where the panel is the card. */
+    grouped: Boolean = true,
 ) {
     var field by remember { mutableStateOf(TextFieldValue(queryText, TextRange(queryText.length))) }
 
@@ -84,19 +86,9 @@ fun SearchSurface(
             onSubmit = onSubmit,
             focusRequester = focusRequester,
             modifier = Modifier.padding(horizontal = 10.dp),
-            trailing = if (field.text.isNotEmpty()) {
-                {
-                    F3tchIconButton(
-                        icon = Icons.Rounded.Close,
-                        contentDescription = "Clear search",
-                        onClick = {
-                            field = TextFieldValue("")
-                            onQueryChange("")
-                        },
-                    )
-                }
-            } else {
-                null
+            onClear = {
+                field = TextFieldValue("")
+                onQueryChange("")
             },
         )
 
@@ -107,6 +99,7 @@ fun SearchSurface(
             onResultClick = onResultClick,
             iconLoader = iconLoader,
             contentPadding = listPadding,
+            grouped = grouped,
             modifier = Modifier.fillMaxWidth(),
         )
     }

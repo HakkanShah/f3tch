@@ -58,7 +58,12 @@ fun OverlayPanel(
         CompositionLocalProvider(
             LocalGlassStyle provides if (blurActive) GlassStyle.Blurred else GlassStyle.Solid,
         ) {
-            Box(modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+            // Floating, so it is inset on every side including the bottom.
+            Box(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+            ) {
                 GlassSurface(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -75,7 +80,7 @@ fun OverlayPanel(
                         .heightIn(max = PANEL_MAX_HEIGHT),
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(F3tchRadius.Panel),
                 ) {
-                    Column(Modifier.padding(vertical = 10.dp)) {
+                    Column(Modifier.padding(top = 10.dp, bottom = 6.dp)) {
                         SearchSurface(
                             queryText = queryText,
                             results = results,
@@ -83,7 +88,16 @@ fun OverlayPanel(
                             onResultClick = onResultClick,
                             onSubmit = onSubmit,
                             iconLoader = iconLoader,
-                            listPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+                            // Bottom padding inside the scroller, so the last
+                            // row clears the panel edge instead of being
+                            // sliced off by the height cap.
+                            listPadding = PaddingValues(
+                                start = 4.dp,
+                                end = 4.dp,
+                                top = 4.dp,
+                                bottom = 10.dp,
+                            ),
+                            grouped = false,
                         )
                     }
                 }
@@ -93,13 +107,14 @@ fun OverlayPanel(
 }
 
 /**
- * Caps the panel at roughly two thirds of a phone screen.
+ * Caps the panel at roughly half a phone screen.
  *
- * The overlay is a jump-to surface, not a browsing one: it should leave the
- * app underneath visible so the user keeps their context, and a panel that
- * fills the screen may as well have been an activity.
+ * Down from 520dp, which in practice reached most of the way up the display
+ * and left the app underneath barely visible — at which point the overlay may
+ * as well have been an activity. This is a jump-to surface: the user should
+ * keep sight of where they were.
  */
-private val PANEL_MAX_HEIGHT = 520.dp
+private val PANEL_MAX_HEIGHT = 440.dp
 
 /** Needed by the window layout code to size the window before measuring. */
 val OverlayPanelMaxHeight = PANEL_MAX_HEIGHT

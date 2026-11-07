@@ -167,11 +167,44 @@ class UnifiedSearch @Inject constructor(
         enabled: Set<SourceId>,
         allowSnippets: Boolean,
     ): List<SearchResult> {
-        val spec = queryEngine.buildSpec(query)
         val expression = queryEngine.queryExpression(query)
         if (expression.isBlank()) return emptyList()
 
-        val scored = index.query(expression, spec, QueryEngine.DEFAULT_PAGE_SIZE)
+        /*
+         * Two attempts, and the second one exists because of a real failure.
+         *
+         * A SearchSpec that the backing index rejects does not surface as an
+         * error the user can see — the query throws, the caller catches, and
+         * the result is an empty list that is indistinguishable from "nothing
+         * matched". That is how f3tch shipped unable to find contacts, files
+         * or mail while still listing apps and the web row, which come from
+         * memory and never touch the index.
+         *
+         * So a query that comes back empty is retried once with the barest
+         * possible spec. If the normal spec was rejected the user still gets
+         * their results; if the index genuinely has no match both return
+         * empty and the retry costs one cheap call on a query that found
+         * nothing anyway.
+         */
+        var scored = runCatching {
+            index.query(expression, queryEngine.buildSpec(query), QueryEngine.DEFAULT_PAGE_SIZE)
+        }.onFailure { F3tchLog.w(TAG, "primary search spec failed", it) }
+            .getOrDefault(emptyList())
+
+        if (scored.isEmpty()) {
+            scored = runCatching {
+                index.query(
+                    expression,
+                    queryEngine.buildFallbackSpec(),
+                    QueryEngine.DEFAULT_PAGE_SIZE,
+                )
+            }.onFailure { F3tchLog.w(TAG, "fallback search spec failed too", it) }
+                .getOrDefault(emptyList())
+            if (scored.isNotEmpty()) {
+                F3tchLog.w(TAG, "primary spec returned nothing; fallback found ${scored.size}")
+            }
+        }
+
         if (scored.isEmpty()) return emptyList()
 
         // One batched lookup for the whole page rather than one per row.
