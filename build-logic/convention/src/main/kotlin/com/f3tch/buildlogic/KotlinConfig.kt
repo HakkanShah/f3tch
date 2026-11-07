@@ -67,6 +67,25 @@ internal fun Project.configureAndroidKotlin(android: CommonExtension) {
         // Tests are pure JVM and parallel-safe; one fork per core cuts the
         // whole-suite time roughly in half on CI.
         test.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
+
+        /**
+         * Robolectric reaches into JDK internals to emulate the Android
+         * runtime (`ApplicationSharedMemory` on API 36 needs raw
+         * `FileDescriptor` access). Since JDK 17 the module system blocks
+         * that unless the packages are explicitly opened, and the failure is
+         * an opaque "perhaps JRE has changed?" rather than anything that
+         * points at the cause.
+         */
+        test.jvmArgs(
+            "--add-opens=java.base/java.lang=ALL-UNNAMED",
+            "--add-opens=java.base/java.lang.reflect=ALL-UNNAMED",
+            "--add-opens=java.base/java.io=ALL-UNNAMED",
+            "--add-opens=java.base/java.util=ALL-UNNAMED",
+            "--add-opens=java.base/java.net=ALL-UNNAMED",
+            "--add-opens=java.base/java.security=ALL-UNNAMED",
+            "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
+            "--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED",
+        )
     }
 
     extensions.configure<KotlinAndroidProjectExtension> {

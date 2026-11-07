@@ -28,15 +28,29 @@ class F3tchTileService : TileService() {
         updateTile()
     }
 
+    /**
+     * Routes everything through [OverlayTrampolineActivity].
+     *
+     * The tile must **not** call `startForegroundService` itself. A Quick
+     * Settings tile runs with the app in the background, and since Android 12
+     * a background foreground-service start throws
+     * `ForegroundServiceStartNotAllowedException` — which crashes the app the
+     * moment someone taps the tile. Starting an activity is allowed from a
+     * tile, and the trampoline (which is foreground by the time it runs) can
+     * legally start the service.
+     */
     override fun onClick() {
         super.onClick()
-        if (!Settings.canDrawOverlays(this)) {
-            openOverlayPermission()
-            return
-        }
-        OverlayService.toggle(this)
+        val intent = if (Settings.canDrawOverlays(this)) {
+            Intent(this, OverlayTrampolineActivity::class.java)
+        } else {
+            Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                android.net.Uri.fromParts("package", packageName, null),
+            )
+        }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        startTileActivity(intent)
         updateTile()
-        collapsePanel()
     }
 
     private fun updateTile() {
@@ -48,23 +62,6 @@ class F3tchTileService : TileService() {
             tile.subtitle = if (granted) null else getString(R.string.tile_needs_permission)
         }
         tile.updateTile()
-    }
-
-    private fun openOverlayPermission() {
-        val intent = Intent(
-            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-            android.net.Uri.fromParts("package", packageName, null),
-        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        startTileActivity(intent)
-    }
-
-    private fun collapsePanel() {
-        // Toggling the panel from a tile should close the shade; there is no
-        // public API for that other than starting something, so the trampoline
-        // does double duty.
-        val intent = Intent(this, OverlayTrampolineActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-        startTileActivity(intent)
     }
 
     /**

@@ -5,153 +5,169 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 /**
- * f3tch's static palette, used when dynamic colour is unavailable (pre-API 31)
- * or deliberately turned off.
+ * f3tch's palette.
  *
- * ### Rules this palette follows
+ * ### Why this is the default rather than dynamic colour
  *
- * **Neutrals do the work.** The surface ramp is a warm grey — a touch of red
- * and yellow in the channels, no blue cast — so glass over a photo reads as
- * glass rather than as a blue filter. The steps are perceptually even, which
- * is what lets a stack of translucent layers stay legible.
+ * The first build defaulted to Material You. On a device with a blue-ish
+ * wallpaper every surface, switch and accent came out saturated blue, and the
+ * app read as a generic social-network clone — the opposite of the intent.
+ * Dynamic colour is a good idea for a system surface and a bad idea for a
+ * product that needs an identity, because it hands the entire visual
+ * character to whatever photo the user set last week. It is still available
+ * as an opt-in; it is no longer what you get.
  *
- * **One accent, used sparingly.** A muted amber, for the caret, the focus
- * ring, the selected chip and nothing else. It is deliberately not a saturated
- * blue or violet: those read as generic, and at the alphas glass needs they
- * turn into a wash.
+ * ### The palette
  *
- * **No gradients anywhere.** Depth in f3tch comes from a hairline border, a
- * one-pixel specular highlight on the top edge, and real elevation shadow.
- * A gradient fill is the cheap substitute for all three and looks like it.
+ * **Monochrome, plus one warm accent.** Near-black neutrals with a very
+ * slight warm cast — not the blue-grey that most dark themes drift into — and
+ * a single amber used only for focus, selection and the caret. Nothing else
+ * is coloured. This is the most reliable way to look considered rather than
+ * decorated, and it is maximally distant from both the blue of social apps
+ * and the violet gradient that marks generated UI.
+ *
+ * **The ramp is perceptually even.** Each surface step is a visible but small
+ * increase in lightness, so stacked translucent panels stay legible instead
+ * of collapsing into one another.
  */
 internal object F3tchPalette {
 
-    // --- Accent: muted amber -------------------------------------------------
-    val Amber80 = Color(0xFFEFC98E)
-    val Amber60 = Color(0xFFD9A460)
-    val Amber40 = Color(0xFFA2733A)
-    val Amber20 = Color(0xFF5B3D17)
-    val Amber10 = Color(0xFF32200A)
+    // --- Accent: warm amber. Used sparingly, never as a fill. --------------
+    val Amber90 = Color(0xFFF7DCB0)
+    val Amber70 = Color(0xFFE9A23B)
+    val Amber50 = Color(0xFFBE7D1E)
+    val Amber30 = Color(0xFF6E4710)
+    val Amber20 = Color(0xFF4A2F08)
+    val Amber10 = Color(0xFF2A1A04)
 
-    // --- Secondary: desaturated slate, for non-accent emphasis --------------
-    val Slate80 = Color(0xFFC6C7CC)
-    val Slate60 = Color(0xFF8F9199)
-    val Slate40 = Color(0xFF5E6067)
-    val Slate20 = Color(0xFF32343A)
+    // --- Dark neutrals: warm-leaning near-black ---------------------------
+    val Ink00 = Color(0xFF09090A)
+    val Ink05 = Color(0xFF0E0E10)
+    val Ink10 = Color(0xFF131315)
+    val Ink15 = Color(0xFF18181B)
+    val Ink20 = Color(0xFF1E1E21)
+    val Ink25 = Color(0xFF26262A)
+    val Ink30 = Color(0xFF2E2E33)
+    val Ink40 = Color(0xFF3C3C42)
+    val Ink60 = Color(0xFF6E6E77)
+    val Ink70 = Color(0xFF8C8C96)
+    val Ink80 = Color(0xFFA8A8B2)
+    val Ink90 = Color(0xFFD6D6DC)
+    val Ink95 = Color(0xFFECECEF)
+    val Ink99 = Color(0xFFF7F7F8)
 
-    // --- Warm neutral ramp ---------------------------------------------------
-    val Neutral99 = Color(0xFFFCFAF8)
-    val Neutral98 = Color(0xFFF8F6F3)
-    val Neutral96 = Color(0xFFF2EFEB)
-    val Neutral94 = Color(0xFFEBE8E3)
-    val Neutral90 = Color(0xFFE2DED8)
-    val Neutral80 = Color(0xFFC6C2BC)
-    val Neutral60 = Color(0xFF8E8A85)
-    val Neutral40 = Color(0xFF5B5853)
-    val Neutral30 = Color(0xFF433F3B)
-    val Neutral24 = Color(0xFF35322E)
-    val Neutral20 = Color(0xFF2B2825)
-    val Neutral16 = Color(0xFF231F1D)
-    val Neutral12 = Color(0xFF1A1816)
-    val Neutral10 = Color(0xFF161412)
-    val Neutral06 = Color(0xFF0E0D0C)
+    // --- Light neutrals: warm paper, not clinical white -------------------
+    val Paper00 = Color(0xFFFFFFFF)
+    val Paper05 = Color(0xFFFBFBFA)
+    val Paper10 = Color(0xFFF4F4F2)
+    val Paper20 = Color(0xFFEAEAE7)
+    val Paper30 = Color(0xFFDCDCD8)
 
-    val Error80 = Color(0xFFF2B8B5)
-    val Error40 = Color(0xFFB3261E)
-    val Error20 = Color(0xFF601410)
+    val Red70 = Color(0xFFE88B84)
+    val Red40 = Color(0xFFB3332A)
+    val Red20 = Color(0xFF5C1611)
 }
 
 /**
- * Dark scheme. This is the one that matters most: the overlay is usually drawn
- * over someone else's app, and dark glass both reads better over arbitrary
- * content and costs less on OLED.
+ * Dark scheme — the one that matters most.
+ *
+ * The overlay is drawn over other apps, where dark glass reads predictably
+ * against arbitrary content and costs less on OLED.
  */
 internal val F3tchDarkColors = darkColorScheme(
-    primary = F3tchPalette.Amber80,
-    onPrimary = F3tchPalette.Amber20,
-    primaryContainer = F3tchPalette.Amber40,
-    onPrimaryContainer = F3tchPalette.Amber80,
-    inversePrimary = F3tchPalette.Amber40,
+    primary = F3tchPalette.Amber70,
+    onPrimary = F3tchPalette.Amber10,
+    primaryContainer = F3tchPalette.Amber30,
+    onPrimaryContainer = F3tchPalette.Amber90,
+    inversePrimary = F3tchPalette.Amber50,
 
-    secondary = F3tchPalette.Slate80,
-    onSecondary = F3tchPalette.Slate20,
-    secondaryContainer = F3tchPalette.Slate20,
-    onSecondaryContainer = F3tchPalette.Slate80,
+    // Secondary is deliberately neutral. A second hue is how a palette starts
+    // looking arbitrary.
+    secondary = F3tchPalette.Ink80,
+    onSecondary = F3tchPalette.Ink15,
+    secondaryContainer = F3tchPalette.Ink25,
+    onSecondaryContainer = F3tchPalette.Ink90,
 
-    tertiary = F3tchPalette.Amber60,
-    onTertiary = F3tchPalette.Amber10,
+    tertiary = F3tchPalette.Amber90,
+    onTertiary = F3tchPalette.Amber20,
     tertiaryContainer = F3tchPalette.Amber20,
-    onTertiaryContainer = F3tchPalette.Amber80,
+    onTertiaryContainer = F3tchPalette.Amber90,
 
-    background = F3tchPalette.Neutral06,
-    onBackground = F3tchPalette.Neutral90,
+    background = F3tchPalette.Ink00,
+    onBackground = F3tchPalette.Ink95,
 
-    surface = F3tchPalette.Neutral10,
-    onSurface = F3tchPalette.Neutral90,
-    surfaceVariant = F3tchPalette.Neutral24,
-    onSurfaceVariant = F3tchPalette.Neutral80,
+    surface = F3tchPalette.Ink05,
+    onSurface = F3tchPalette.Ink95,
+    surfaceVariant = F3tchPalette.Ink20,
+    onSurfaceVariant = F3tchPalette.Ink70,
 
-    surfaceContainerLowest = F3tchPalette.Neutral06,
-    surfaceContainerLow = F3tchPalette.Neutral10,
-    surfaceContainer = F3tchPalette.Neutral12,
-    surfaceContainerHigh = F3tchPalette.Neutral16,
-    surfaceContainerHighest = F3tchPalette.Neutral20,
+    // Cards sit on Ink15, not Ink10. At Ink10 the step from the Ink00 page
+    // was about four percent lightness — technically a ramp, visually one
+    // flat black rectangle with text floating on it. Depth has to be
+    // perceptible, not merely present.
+    surfaceContainerLowest = F3tchPalette.Ink00,
+    surfaceContainerLow = F3tchPalette.Ink10,
+    surfaceContainer = F3tchPalette.Ink15,
+    surfaceContainerHigh = F3tchPalette.Ink20,
+    surfaceContainerHighest = F3tchPalette.Ink25,
 
-    inverseSurface = F3tchPalette.Neutral90,
-    inverseOnSurface = F3tchPalette.Neutral16,
+    inverseSurface = F3tchPalette.Ink95,
+    inverseOnSurface = F3tchPalette.Ink10,
 
-    outline = F3tchPalette.Neutral60,
-    outlineVariant = F3tchPalette.Neutral30,
+    outline = F3tchPalette.Ink40,
+    // Dividers sit on top of a card, so they have to clear the card, not the
+    // page. Ink25 against Ink15 was invisible.
+    outlineVariant = F3tchPalette.Ink30,
 
-    error = F3tchPalette.Error80,
-    onError = F3tchPalette.Error20,
-    errorContainer = F3tchPalette.Error20,
-    onErrorContainer = F3tchPalette.Error80,
+    error = F3tchPalette.Red70,
+    onError = F3tchPalette.Red20,
+    errorContainer = F3tchPalette.Red20,
+    onErrorContainer = F3tchPalette.Red70,
 
     scrim = Color.Black,
 )
 
 internal val F3tchLightColors = lightColorScheme(
-    primary = F3tchPalette.Amber40,
+    primary = F3tchPalette.Amber50,
     onPrimary = Color.White,
-    primaryContainer = F3tchPalette.Amber80,
+    primaryContainer = F3tchPalette.Amber90,
     onPrimaryContainer = F3tchPalette.Amber10,
-    inversePrimary = F3tchPalette.Amber80,
+    inversePrimary = F3tchPalette.Amber70,
 
-    secondary = F3tchPalette.Slate40,
+    secondary = F3tchPalette.Ink60,
     onSecondary = Color.White,
-    secondaryContainer = F3tchPalette.Slate80,
-    onSecondaryContainer = F3tchPalette.Slate20,
+    secondaryContainer = F3tchPalette.Paper20,
+    onSecondaryContainer = F3tchPalette.Ink15,
 
-    tertiary = F3tchPalette.Amber40,
+    tertiary = F3tchPalette.Amber50,
     onTertiary = Color.White,
-    tertiaryContainer = F3tchPalette.Amber80,
+    tertiaryContainer = F3tchPalette.Amber90,
     onTertiaryContainer = F3tchPalette.Amber10,
 
-    background = F3tchPalette.Neutral99,
-    onBackground = F3tchPalette.Neutral10,
+    background = F3tchPalette.Paper05,
+    onBackground = F3tchPalette.Ink10,
 
-    surface = F3tchPalette.Neutral98,
-    onSurface = F3tchPalette.Neutral10,
-    surfaceVariant = F3tchPalette.Neutral94,
-    onSurfaceVariant = F3tchPalette.Neutral40,
+    surface = F3tchPalette.Paper00,
+    onSurface = F3tchPalette.Ink10,
+    surfaceVariant = F3tchPalette.Paper10,
+    onSurfaceVariant = F3tchPalette.Ink60,
 
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = F3tchPalette.Neutral99,
-    surfaceContainer = F3tchPalette.Neutral96,
-    surfaceContainerHigh = F3tchPalette.Neutral94,
-    surfaceContainerHighest = F3tchPalette.Neutral90,
+    surfaceContainerLow = F3tchPalette.Paper05,
+    surfaceContainer = F3tchPalette.Paper10,
+    surfaceContainerHigh = F3tchPalette.Paper20,
+    surfaceContainerHighest = F3tchPalette.Paper30,
 
-    inverseSurface = F3tchPalette.Neutral16,
-    inverseOnSurface = F3tchPalette.Neutral96,
+    inverseSurface = F3tchPalette.Ink15,
+    inverseOnSurface = F3tchPalette.Paper10,
 
-    outline = F3tchPalette.Neutral60,
-    outlineVariant = F3tchPalette.Neutral80,
+    outline = F3tchPalette.Ink60,
+    outlineVariant = F3tchPalette.Paper30,
 
-    error = F3tchPalette.Error40,
+    error = F3tchPalette.Red40,
     onError = Color.White,
-    errorContainer = Color(0xFFF9DEDC),
-    onErrorContainer = F3tchPalette.Error20,
+    errorContainer = Color(0xFFFADBD8),
+    onErrorContainer = F3tchPalette.Red20,
 
     scrim = Color.Black,
 )

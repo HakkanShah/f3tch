@@ -1,7 +1,12 @@
 package com.f3tch.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.core.content.getSystemService
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.f3tch.core.common.crash.CrashReporter
 import com.f3tch.core.database.dao.SourceStateDao
 import com.f3tch.core.datastore.F3tchSettings
 import com.f3tch.core.datastore.SettingsRepository
@@ -16,8 +21,10 @@ import com.f3tch.feature.search.SearchControllerFactory
 import com.f3tch.sync.SyncOrchestrator
 import com.f3tch.sync.SyncScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -34,6 +41,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class HomeViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val settings: SettingsRepository,
     private val syncScheduler: SyncScheduler,
     private val orchestrator: SyncOrchestrator,
@@ -45,13 +53,17 @@ class HomeViewModel @Inject constructor(
 
     val controller: SearchController = controllerFactory.create(viewModelScope)
 
+    private val lastCrash = MutableStateFlow(CrashReporter.lastCrash(context))
+
     val uiState: StateFlow<HomeUiState> =
         combine(
             settings.settings,
             sourceStateDao.observeAll(),
-        ) { current, states ->
+            lastCrash,
+        ) { current, states, crash ->
             HomeUiState(
                 settings = current,
+                lastCrash = crash,
                 sourceStatus = states.associate { entity ->
                     entity.sourceKey to SourceStatusUi(
                         documentCount = entity.documentCount,
@@ -66,7 +78,11 @@ class HomeViewModel @Inject constructor(
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = HomeUiState(settings = F3tchSettings.Defaults, sourceStatus = emptyMap()),
+            initialValue = HomeUiState(
+                settings = F3tchSettings.Defaults,
+                sourceStatus = emptyMap(),
+                lastCrash = null,
+            ),
         )
 
     fun setSourceEnabled(sourceId: SourceId, enabled: Boolean) {
@@ -120,12 +136,25 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { orchestrator.wipeEverything() }
     }
 
+    fun copyCrashReport() {
+        val report = lastCrash.value ?: return
+        val clipboard: ClipboardManager = context.getSystemService() ?: return
+        clipboard.setPrimaryClip(ClipData.newPlainText("f3tch crash", report))
+    }
+
+    fun clearCrashReport() {
+        CrashReporter.clear(context)
+        lastCrash.value = null
+    }
+
     suspend fun storageBytes(): Long = runCatching { index.storageBytes() }.getOrDefault(0L)
 }
 
 data class HomeUiState(
     val settings: F3tchSettings,
     val sourceStatus: Map<String, SourceStatusUi>,
+    /** Stack trace from the previous run, if it ended in a crash. */
+    val lastCrash: String?,
 )
 
 data class SourceStatusUi(

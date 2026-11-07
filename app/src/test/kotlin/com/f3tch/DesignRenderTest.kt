@@ -1,0 +1,236 @@
+package com.f3tch
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
+import com.f3tch.core.designsystem.component.F3tchChip
+import com.f3tch.core.designsystem.component.F3tchSearchField
+import com.f3tch.core.designsystem.theme.F3tchTextStyles
+import com.f3tch.core.designsystem.theme.F3tchTheme
+import com.f3tch.ui.RowDivider
+import com.f3tch.ui.SettingRow
+import com.f3tch.ui.SettingsGroup
+import com.f3tch.core.model.IconRef
+import com.f3tch.core.model.LaunchAction
+import com.f3tch.core.model.ResultCategory
+import com.f3tch.core.model.SearchPhase
+import com.f3tch.core.model.SearchQuery
+import com.f3tch.core.model.SearchResult
+import com.f3tch.core.model.SourceId
+import com.f3tch.core.search.ResultSection
+import com.f3tch.core.search.SearchResults
+import com.f3tch.feature.search.SearchPanel
+import com.f3tch.ui.SettingsSectionLabel
+import kotlinx.collections.immutable.persistentListOf
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * Renders the design to a PNG so it can be reviewed.
+ *
+ * Not an assertion test — it writes an image to `build/design-renders/` for a
+ * human to look at. It exists because the first two builds shipped a UI that
+ * had never been displayed: the status-bar overlap and the washed-out
+ * dynamic-colour palette were both obvious on sight and invisible in code
+ * review.
+ *
+ * A proper screenshot-diffing setup (Roborazzi) is the next step; this is the
+ * cheap version that catches "does it look right at all".
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(application = F3tchApplication::class, qualifiers = "w411dp-h891dp-xhdpi")
+class DesignRenderTest {
+
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun `render the settings surface`() {
+        compose.setContent {
+            F3tchTheme(darkTheme = true) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background),
+                ) {
+                    Spacer(Modifier.height(20.dp))
+                    Text(
+                        "f3tch",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.padding(start = 20.dp),
+                    )
+                    Text(
+                        "Everything on this device, one box",
+                        style = F3tchTextStyles.ResultMeta,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 20.dp, bottom = 12.dp),
+                    )
+                    F3tchSearchField(
+                        value = TextFieldValue(""),
+                        onValueChange = {},
+                        onSubmit = {},
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                    SettingsSectionLabel("Overlay")
+                    SettingsGroup {
+                        SettingRow(
+                            title = "Floating bubble",
+                            subtitle = "Search from any app. Needs permission to draw over other apps.",
+                            checked = true,
+                            onCheckedChange = {},
+                        )
+                        RowDivider()
+                        SettingRow(
+                            title = "Blur what's behind",
+                            subtitle = "Uses the system's own window blur.",
+                            checked = true,
+                            onCheckedChange = {},
+                        )
+                    }
+                    SettingsSectionLabel("What f3tch indexes")
+                    SettingsGroup {
+                        SettingRow(title = "Apps", subtitle = "85 items indexed", checked = true, onCheckedChange = {})
+                        RowDivider()
+                        SettingRow(title = "Call history", subtitle = "512 items indexed", checked = true, onCheckedChange = {})
+                        RowDivider()
+                        SettingRow(
+                            title = "Content inside apps",
+                            subtitle = "Off · needs accessibility access",
+                            onClick = {},
+                            showChevron = true,
+                        )
+                    }
+                    SettingsSectionLabel("Battery")
+                    androidx.compose.foundation.layout.Row(
+                        Modifier.padding(horizontal = 16.dp),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    ) {
+                        F3tchChip("Responsive", selected = false, onClick = {}, modifier = Modifier.weight(1f))
+                        F3tchChip("Balanced", selected = true, onClick = {}, modifier = Modifier.weight(1f))
+                        F3tchChip("Frugal", selected = false, onClick = {}, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+        capture("settings-dark.png")
+    }
+
+    @Test
+    fun `render the result list`() {
+        compose.setContent {
+            F3tchTheme(darkTheme = true) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background),
+                ) {
+                    Spacer(Modifier.height(16.dp))
+                    F3tchSearchField(
+                        value = TextFieldValue("inv"),
+                        onValueChange = {},
+                        onSubmit = {},
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    SearchPanel(
+                        results = sampleResults(),
+                        onResultClick = {},
+                        iconLoader = null,
+                    )
+                }
+            }
+        }
+        capture("results-dark.png")
+    }
+
+    private fun sampleResults(): SearchResults {
+        fun row(
+            id: String,
+            title: String,
+            subtitle: String?,
+            category: ResultCategory,
+            source: SourceId,
+            icon: IconRef,
+        ) = SearchResult(
+            id = id,
+            sourceId = source,
+            category = category,
+            title = title,
+            subtitle = subtitle,
+            icon = icon,
+            launch = LaunchAction.CopyText(id),
+            score = 1f,
+        )
+        return SearchResults(
+            query = SearchQuery("inv", "inv", listOf("inv")),
+            sections = persistentListOf(
+                ResultSection(
+                    ResultCategory.APPS,
+                    persistentListOf(
+                        row("a1", "Invoice Ninja", null, ResultCategory.APPS,
+                            SourceId.INSTALLED_APPS, IconRef.Builtin("app")),
+                    ),
+                ),
+                ResultSection(
+                    ResultCategory.FILES,
+                    persistentListOf(
+                        row("f1", "Invoice-2026-04.pdf", "Documents/Accounts",
+                            ResultCategory.FILES, SourceId.DEVICE_FILES, IconRef.Builtin("file_pdf")),
+                        row("f2", "invoice-template.xlsx", "Downloads",
+                            ResultCategory.FILES, SourceId.DEVICE_FILES, IconRef.Builtin("file_sheet")),
+                    ),
+                ),
+                ResultSection(
+                    ResultCategory.PEOPLE,
+                    persistentListOf(
+                        row("p1", "Priya Raman", "+44 7700 900412", ResultCategory.PEOPLE,
+                            SourceId.CONTACTS, IconRef.Monogram("PR")),
+                    ),
+                ),
+                ResultSection(
+                    ResultCategory.CLOUD,
+                    persistentListOf(
+                        row("c1", "Q1 invoices (shared)", "Drive \u00b7 shared \u00b7 Dana Whitfield",
+                            ResultCategory.CLOUD, SourceId.GOOGLE_DRIVE, IconRef.Builtin("cloud")),
+                    ),
+                ),
+                ResultSection(
+                    ResultCategory.WEB,
+                    persistentListOf(
+                        row("w1", "inv", "Search on DuckDuckGo", ResultCategory.WEB,
+                            SourceId.WEB, IconRef.Builtin("web")),
+                    ),
+                ),
+            ),
+            phase = SearchPhase.LOCAL_INDEX,
+            settling = false,
+            totalCount = 6,
+        )
+    }
+
+    private fun capture(name: String) {
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        val dir = File("build/design-renders").apply { mkdirs() }
+        File(dir, name).outputStream().use { out ->
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+        }
+    }
+}
