@@ -26,11 +26,15 @@ class MarkRenderTest {
     @Test
     fun `mark renders at every size the system uses it`() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val drawable = ContextCompat.getDrawable(
-            context,
-            com.f3tch.core.designsystem.R.drawable.ic_f3tch_mark,
-        )
-        assertNotNull("mark drawable failed to inflate", drawable)
+        render(context, com.f3tch.core.designsystem.R.drawable.ic_f3tch_mark, "mark-shipped.png")
+        render(context, com.f3tch.core.designsystem.R.drawable.ic_mark_cand_a, "mark-cand-a.png")
+        render(context, com.f3tch.core.designsystem.R.drawable.ic_mark_cand_b, "mark-cand-b.png")
+        render(context, com.f3tch.core.designsystem.R.drawable.ic_mark_cand_c, "mark-cand-c.png")
+    }
+
+    private fun render(context: android.content.Context, resId: Int, name: String) {
+        val drawable = ContextCompat.getDrawable(context, resId)
+        assertNotNull("drawable $name failed to inflate", drawable)
         requireNotNull(drawable)
 
         // 192px launcher, 108px adaptive grid, 72px bubble, 24px status bar.
@@ -52,7 +56,7 @@ class MarkRenderTest {
         }
 
         val dir = File("build/design-renders").apply { mkdirs() }
-        File(dir, "mark-shipped.png").outputStream().use {
+        File(dir, name).outputStream().use {
             sheet.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }
