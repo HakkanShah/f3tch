@@ -177,16 +177,30 @@ class OverlayService : LifecycleService() {
         val settings = settingsRepository.settings.first()
         val bounds = windows.usableBounds()
         val density = resources.displayMetrics.density
-        val size = (BubbleView.BUBBLE_DP * density).toInt()
+        // The view is wider than the bubble it draws: it carries an invisible
+        // touch margin so the target stays above 48dp while the ink is 36dp.
+        val size = ((BubbleView.BUBBLE_DP + 2f * BubbleView.TOUCH_SLOP_DP) * density).toInt()
+
+        // Position the visible disc, not the view. Offsetting by the view
+        // would push the bubble a touch-margin's width away from the screen
+        // edge, and the margin is meant to be invisible. Clamped at zero so
+        // the touchable area never hangs off the screen, where it is lost.
+        val edgeOffset = (EDGE_MARGIN_DP * density - BubbleView.TOUCH_SLOP_DP * density)
+            .coerceAtLeast(0f)
 
         bubbleX = if (settings.bubbleOnRightEdge) {
-            (bounds.right - size - EDGE_MARGIN_DP * density).toInt()
+            (bounds.right - size - edgeOffset).toInt()
         } else {
-            (bounds.left + EDGE_MARGIN_DP * density).toInt()
+            (bounds.left + edgeOffset).toInt()
         }
         bubbleY = (bounds.top + (bounds.height() - size) * settings.bubbleVerticalFraction).toInt()
 
-        val icon = androidx.core.content.ContextCompat.getDrawable(this, R.drawable.ic_bubble_search)
+        // Qualified: with non-transitive R the mark belongs to the design
+        // system's resource namespace, not this module's.
+        val icon = androidx.core.content.ContextCompat.getDrawable(
+            this,
+            com.f3tch.core.designsystem.R.drawable.ic_f3tch_mark,
+        )
         val view = BubbleView(this, icon, bubbleCallbacks)
         val params = windows.bubbleParams(bubbleX, bubbleY)
         if (!windows.add(view, params)) {
@@ -330,7 +344,7 @@ class OverlayService : LifecycleService() {
         )
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_bubble_search)
+            .setSmallIcon(com.f3tch.core.designsystem.R.drawable.ic_f3tch_mark_mono)
             .setContentTitle(getString(R.string.overlay_notification_title))
             .setContentText(getString(R.string.overlay_notification_text))
             .setPriority(NotificationCompat.PRIORITY_MIN)

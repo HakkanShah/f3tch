@@ -109,12 +109,15 @@ internal class BubbleView(
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val size = (BUBBLE_DP * density).toInt()
+        val size = ((BUBBLE_DP + 2f * TOUCH_SLOP_DP) * density).toInt()
         setMeasuredDimension(size, size)
     }
 
     override fun onDraw(canvas: Canvas) {
-        val inset = hairlinePaint.strokeWidth / 2f
+        // The view is larger than the bubble: the difference is the invisible
+        // touch margin, so the disc is drawn inset by it rather than filling
+        // the view.
+        val inset = TOUCH_SLOP_DP * density + hairlinePaint.strokeWidth / 2f
         rect.set(inset, inset, width - inset, height - inset)
         val radius = rect.width() / 2f
 
@@ -285,8 +288,26 @@ internal class BubbleView(
     }
 
     internal companion object {
-        const val BUBBLE_DP = 52f
-        private const val ICON_DP = 24f
+        /**
+         * 36dp, down from 52dp — a little over half the area.
+         *
+         * The bubble sits on top of someone else's app all day, so its job is
+         * to be findable without being in the way, and at 52dp it read as a
+         * system button someone had left behind. 36dp is still a comfortable
+         * target because the view also claims [TOUCH_SLOP_DP] of invisible
+         * margin around itself, putting the real target back above 48dp
+         * without the ink to match.
+         */
+        const val BUBBLE_DP = 36f
+
+        /**
+         * Invisible touch margin. Shrinking the drawn bubble below the 48dp
+         * minimum target would be an accessibility regression if the touchable
+         * area shrank with it, so it does not.
+         */
+        const val TOUCH_SLOP_DP = 7f
+
+        private const val ICON_DP = 19f
         private const val EDGE_MARGIN_PX = 6f
         private const val PRESSED_SCALE = 0.92f
 

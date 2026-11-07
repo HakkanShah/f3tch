@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The f3tch mark: the numeral 3, whose lower bowl closes into a lens.
+
+  The point is that it is a letterform from the product's own name rather than
+  a borrowed search metaphor. Every magnifier-and-ripple mark on a phone looks
+  like every other one — the three rejected candidates for this slot read as
+  the Wi-Fi icon, a plus sign and a car badge respectively, and the previous
+  mark here (three narrowing bars) read as signal strength.
+
+  Two stroked arcs, no fills, no gradients. A closed-up lower bowl and an open
+  upper one is what makes it a 3 and not an 8 or a spiral, and the single
+  stroke weight means it holds together when the system renders it at 24dp in
+  a status bar as readily as at 192dp on a launcher.
+
+  Drawn on the 108x108 adaptive-icon grid. All ink stays inside the 66dp safe
+  circle, including the stroke's own half-width and its round caps, so the
+  launcher can mask it to any shape without clipping the glyph.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Upper bowl: open, so the eye reads a 3 rather than a figure 8. -->
+    <path
+        android:pathData="M41.2,36.74 A13,13 0 1 1 59.29,50.88"
+        android:strokeColor="#E9A23B"
+        android:strokeWidth="9"
+        android:strokeLineCap="round"
+        android:fillColor="@android:color/transparent" />
+
+    <!-- Lower bowl: all but closed, which is what turns the 3 into a lens. -->
+    <path
+        android:pathData="M45.55,46.11 A18,18 0 1 1 36.01,61.37"
+        android:strokeColor="#E9A23B"
+        android:strokeWidth="9"
+        android:strokeLineCap="round"
+        android:fillColor="@android:color/transparent" />
+</vector>

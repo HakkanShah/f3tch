@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Monochrome f3tch mark for the status bar, notification tray and the quick
+  settings tile, where the system tints the drawable itself and any colour
+  baked in here would be thrown away.
+
+  Geometry is identical to ic_f3tch_mark; only the colour differs. Kept as a
+  separate file rather than a tint of the same one because the themed-icon and
+  notification pipelines both expect a drawable that is already a single
+  colour, and a tinted multi-colour source renders as a silhouette.
+
+  Carries no android:tint of its own. Every consumer recolours it anyway - the
+  notification shade, the quick-settings tile and the launcher's themed icons
+  each apply their own - and a theme attribute here resolves against whichever
+  theme happens to be in scope, which for a library resource is not guaranteed
+  to be a Material one at all. It was ?attr/colorControlNormal, and that broke
+  this module's own resource linking.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:pathData="M41.2,36.74 A13,13 0 1 1 59.29,50.88"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="9"
+        android:strokeLineCap="round"
+        android:fillColor="@android:color/transparent" />
+
+    <path
+        android:pathData="M45.55,46.11 A18,18 0 1 1 36.01,61.37"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="9"
+        android:strokeLineCap="round"
+        android:fillColor="@android:color/transparent" />
+</vector>
