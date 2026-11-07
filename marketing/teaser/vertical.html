@@ -355,9 +355,13 @@ function sBrand(t){
   sheen(W/2,H*0.40,4.4,clamp((t-18.5)/0.9,0,1));
   x.globalAlpha=seg(t,18.5,19.2);
   text('f3tch',W/2,H*0.595,104,WARM,600,3);
-  x.globalAlpha=seg(t,18.9,19.6);
+  x.globalAlpha=seg(t,18.9,19.5);
   text('Everything on this device.',W/2,H*0.675,40,GOLD,300,1);
   text('One search.',W/2,H*0.675+54,40,GOLD,300,1);
+  // Credit, held clear of the tagline and brought in last so it reads as a
+  // footer rather than as part of the line above it.
+  x.globalAlpha=seg(t,19.05,19.45);
+  text('Currently in development by Hakkan',W/2,H*0.795,31,MUTE,300,0.6);
   x.globalAlpha=1;
 }
 
@@ -370,7 +374,7 @@ function render(t){
   if(t>=15.0&&t<18.1) sPrivacy(t);
   if(t>=18.0) sBrand(t);
   vignette();
-  const f=Math.min(seg(t,0,0.5,eInOut),1-seg(t,19.5,20.0,eInOut));
+  const f=Math.min(seg(t,0,0.5,eInOut),1-seg(t,19.68,20.0,eInOut));
   if(f<1){x.fillStyle=`rgba(0,0,0,${1-f})`;x.fillRect(0,0,W,H);}
 }
 window.renderFrame=t=>{render(t);return c.toDataURL('image/jpeg',0.94);};
