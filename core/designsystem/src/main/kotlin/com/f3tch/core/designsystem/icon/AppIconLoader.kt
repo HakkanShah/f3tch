@@ -2,7 +2,11 @@ package com.f3tch.core.designsystem.icon
 
 import android.content.Context
 import android.content.pm.LauncherApps
+import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
+import android.net.Uri
+import android.os.Build
+import android.util.Size
 import android.os.Process
 import android.util.LruCache
 import androidx.compose.runtime.Composable
@@ -67,7 +71,12 @@ class AppIconLoader @Inject constructor(
         val key = cacheKey(ref) ?: return null
         cache.get(key)?.let { return it }
         val bitmap = withContext(ioDispatcher) {
-            runCatching { resolve(ref)?.rasterise() }.getOrNull()
+            runCatching {
+                when (ref) {
+                    is IconRef.Thumbnail -> loadThumbnail(ref.uri)
+                    else -> resolve(ref)?.rasterise()
+                }
+            }.getOrNull()
         } ?: return null
         cache.put(key, bitmap)
         return bitmap
@@ -87,6 +96,7 @@ class AppIconLoader @Inject constructor(
     private fun cacheKey(ref: IconRef): String? = when (ref) {
         is IconRef.AppIcon -> "app|${ref.packageName}"
         is IconRef.ShortcutIcon -> "${ref.packageName}|sc|${ref.shortcutId}"
+        is IconRef.Thumbnail -> "thumb|${ref.uri}"
         else -> null
     }
 
@@ -119,6 +129,39 @@ class AppIconLoader @Inject constructor(
     private fun Drawable.rasterise(): ImageBitmap =
         toBitmap(width = ICON_PX, height = ICON_PX).asImageBitmap()
 
+    /**
+     * A real thumbnail for a photo or video, instead of a generic file glyph.
+     *
+     * `ContentResolver.loadThumbnail` is the right call from API 29: it asks
+     * MediaStore for a *pre-generated* thumbnail where one exists rather than
+     * decoding the full image, which matters when a result list can show six
+     * of these at once and the originals are 12-megapixel photos.
+     *
+     * Returns null rather than throwing on anything unreadable — a permission
+     * the user revoked, a file deleted since indexing, a format the decoder
+     * does not know — so the row falls back to its category tile.
+     */
+    private fun loadThumbnail(uriString: String): ImageBitmap? {
+        val uri = runCatching { Uri.parse(uriString) }.getOrNull() ?: return null
+        val size = Size(ICON_PX, ICON_PX)
+        val bitmap: Bitmap? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            runCatching { context.contentResolver.loadThumbnail(uri, size, null) }.getOrNull()
+        } else {
+            // Pre-29 has no loadThumbnail; decoding the original is the only
+            // option, bounded by inSampleSize so a large photo does not blow
+            // up the cache.
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    val options = android.graphics.BitmapFactory.Options().apply {
+                        inSampleSize = THUMBNAIL_SAMPLE_SIZE
+                    }
+                    android.graphics.BitmapFactory.decodeStream(stream, null, options)
+                }
+            }.getOrNull()
+        }
+        return bitmap?.asImageBitmap()
+    }
+
     private companion object {
         /**
          * 144px covers a 48dp slot up to 3x density, which is every shipping
@@ -127,6 +170,9 @@ class AppIconLoader @Inject constructor(
         const val ICON_PX = 144
         const val ICON_DENSITY = 480 // DisplayMetrics.DENSITY_XXHIGH
         const val CACHE_BYTES = 6 * 1024 * 1024
+
+        /** Enough reduction that a 12MP photo decodes to roughly tile size. */
+        const val THUMBNAIL_SAMPLE_SIZE = 8
     }
 }
 
