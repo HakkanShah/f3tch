@@ -95,6 +95,29 @@ class SettingsRepository @Inject constructor(
         }
     }
 
+    // --- Indexed folders -----------------------------------------------------
+
+    /**
+     * Tree URIs handed over by the system folder picker.
+     *
+     * Stored as strings, and each one is only usable while the matching
+     * persisted URI permission survives. That grant can be revoked by the
+     * user, by the app's storage being cleared, or by the SD card the folder
+     * lives on being removed, so a URI in this set is a claim to check rather
+     * than a fact — the source drops any it can no longer open.
+     */
+    suspend fun addIndexedFolder(treeUri: String) {
+        dataStore.edit { prefs ->
+            prefs[Keys.INDEXED_FOLDERS] = (prefs[Keys.INDEXED_FOLDERS] ?: emptySet()) + treeUri
+        }
+    }
+
+    suspend fun removeIndexedFolder(treeUri: String) {
+        dataStore.edit { prefs ->
+            prefs[Keys.INDEXED_FOLDERS] = (prefs[Keys.INDEXED_FOLDERS] ?: emptySet()) - treeUri
+        }
+    }
+
     // --- Onboarding ----------------------------------------------------------
 
     suspend fun setOnboardingComplete(complete: Boolean) = put(Keys.ONBOARDED, complete)
@@ -125,6 +148,7 @@ class SettingsRepository @Inject constructor(
             showSnippets = prefs[Keys.SHOW_SNIPPETS] ?: true,
             inAppIndexingEnabled = prefs[Keys.IN_APP_ENABLED] ?: false,
             inAppAllowlist = prefs[Keys.IN_APP_ALLOWLIST] ?: emptySet(),
+            indexedFolders = prefs[Keys.INDEXED_FOLDERS] ?: emptySet(),
             onboardingComplete = prefs[Keys.ONBOARDED] ?: false,
             schemaVersion = prefs[Keys.SCHEMA_VERSION] ?: 1,
         )
@@ -145,6 +169,7 @@ class SettingsRepository @Inject constructor(
         val SHOW_SNIPPETS = booleanPreferencesKey("show_snippets")
         val IN_APP_ENABLED = booleanPreferencesKey("in_app_enabled")
         val IN_APP_ALLOWLIST = stringSetPreferencesKey("in_app_allowlist")
+        val INDEXED_FOLDERS = stringSetPreferencesKey("indexed_folders")
         val ONBOARDED = booleanPreferencesKey("onboarded")
         val SCHEMA_VERSION = intPreferencesKey("schema_version")
     }

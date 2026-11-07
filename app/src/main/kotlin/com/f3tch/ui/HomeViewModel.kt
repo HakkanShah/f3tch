@@ -32,6 +32,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import com.f3tch.sources.accessibility.AccessibilityGrant
+import android.content.Intent
+import android.net.Uri
 
 /**
  * State for the in-app screen.
@@ -135,6 +137,48 @@ class HomeViewModel @Inject constructor(
 
     fun completeOnboarding() {
         viewModelScope.launch { settings.setOnboardingComplete(true) }
+    }
+
+    /**
+     * Records a folder the user picked and indexes it immediately.
+     *
+     * The grant is taken persistably first: without that it dies with this
+     * process and the folder would silently stop being readable after the
+     * next restart. Storing the URI only after the grant succeeds keeps the
+     * settings list from showing folders that cannot actually be opened.
+     */
+    fun addIndexedFolder(treeUri: Uri) {
+        viewModelScope.launch {
+            val taken = runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    treeUri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }.isSuccess
+            if (!taken) return@launch
+
+            settings.addIndexedFolder(treeUri.toString())
+            // The source is off by default, like every other source that
+            // reads personal content: picking a folder is the consent.
+            settings.setSourceEnabled(SourceId.INDEXED_FOLDERS, true)
+            syncScheduler.syncNow(sources = setOf(SourceId.INDEXED_FOLDERS), full = true)
+        }
+    }
+
+    /** Forgets a folder, releases the grant, and drops what it contributed. */
+    fun removeIndexedFolder(treeUri: String) {
+        viewModelScope.launch {
+            settings.removeIndexedFolder(treeUri)
+            runCatching {
+                context.contentResolver.releasePersistableUriPermission(
+                    Uri.parse(treeUri),
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+            // A re-sync is what removes the documents: the source clears its
+            // namespace and re-walks whatever roots remain.
+            syncScheduler.syncNow(sources = setOf(SourceId.INDEXED_FOLDERS), full = true)
+        }
     }
 
     fun syncNow() {

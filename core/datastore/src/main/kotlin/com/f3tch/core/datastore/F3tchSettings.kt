@@ -37,6 +37,11 @@ data class F3tchSettings(
     val showSnippets: Boolean,
     val inAppIndexingEnabled: Boolean,
     val inAppAllowlist: Set<String>,
+    /**
+     * Tree URIs from the system folder picker, the only route to documents
+     * that MediaStore will not return on Android 13 and up.
+     */
+    val indexedFolders: Set<String>,
     val onboardingComplete: Boolean,
     val schemaVersion: Int,
 ) {
@@ -73,6 +78,7 @@ data class F3tchSettings(
             showSnippets = true,
             inAppIndexingEnabled = false,
             inAppAllowlist = emptySet(),
+            indexedFolders = emptySet(),
             onboardingComplete = false,
             schemaVersion = 1,
         )

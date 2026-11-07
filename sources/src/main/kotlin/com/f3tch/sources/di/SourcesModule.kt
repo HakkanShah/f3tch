@@ -8,6 +8,7 @@ import com.f3tch.sources.apps.InstalledAppsSource
 import com.f3tch.sources.cloud.DriveSource
 import com.f3tch.sources.cloud.GmailSource
 import com.f3tch.sources.files.DeviceFilesSource
+import com.f3tch.sources.files.IndexedFoldersSource
 import com.f3tch.sources.people.CallLogSource
 import com.f3tch.sources.people.ContactsSource
 import com.f3tch.sources.web.WebSearchSource
@@ -35,6 +36,8 @@ interface SourcesModule {
     @Binds @IntoSet fun systemActions(impl: SystemActionsSource): SearchSource
 
     @Binds @IntoSet fun deviceFiles(impl: DeviceFilesSource): SearchSource
+
+    @Binds @IntoSet fun indexedFolders(impl: IndexedFoldersSource): SearchSource
 
     @Binds @IntoSet fun contacts(impl: ContactsSource): SearchSource
 

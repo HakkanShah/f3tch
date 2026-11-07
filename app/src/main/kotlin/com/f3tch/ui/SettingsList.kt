@@ -42,6 +42,7 @@ internal fun SettingsList(
     state: HomeUiState,
     bottomInset: Dp,
     onOpenInAppIndexing: () -> Unit,
+    onAddFolder: () -> Unit,
     onSourceToggle: (SourceId, Boolean) -> Unit,
     onOverlayToggle: (Boolean) -> Unit,
     viewModel: HomeViewModel,
@@ -92,7 +93,20 @@ internal fun SettingsList(
                 }
                 indexable.forEachIndexed { index, sourceId ->
                     if (index > 0) RowDivider()
-                    if (sourceId == SourceId.IN_APP_CONTENT) {
+                    if (sourceId == SourceId.INDEXED_FOLDERS) {
+                        // A switch here would be the same trap the
+                        // accessibility toggle was: on, but with nothing
+                        // behind it. Access comes from folders the user
+                        // hands over, so the row opens the picker.
+                        SettingRow(
+                            title = "Documents & folders",
+                            subtitle = folderSummary(state.settings.indexedFolders.size),
+                            icon = F3tchIcons.forSource(sourceId),
+                            iconTint = F3tchIcons.tintFor(sourceId),
+                            onClick = onAddFolder,
+                            showChevron = true,
+                        )
+                    } else if (sourceId == SourceId.IN_APP_CONTENT) {
                         // The one source that cannot honestly be a switch: it
                         // needs the accessibility permission, an app picker
                         // and real disclosure before consent means anything.
@@ -111,6 +125,21 @@ internal fun SettingsList(
                             iconTint = F3tchIcons.tintFor(sourceId),
                             checked = state.settings.isEnabled(sourceId),
                             onCheckedChange = { onSourceToggle(sourceId, it) },
+                        )
+                    }
+                }
+            }
+        }
+
+        if (state.settings.indexedFolders.isNotEmpty()) {
+            item(key = "folders_list") {
+                SettingsGroup {
+                    state.settings.indexedFolders.toList().forEachIndexed { index, uri ->
+                        if (index > 0) RowDivider()
+                        SettingRow(
+                            title = folderDisplayName(uri),
+                            subtitle = "Tap to stop indexing",
+                            onClick = { viewModel.removeIndexedFolder(uri) },
                         )
                     }
                 }
@@ -232,4 +261,26 @@ private fun String.looksLikeInternalError(): Boolean {
         lowered.contains("null") ||
         contains("java.") ||
         contains("android.database")
+}
+
+private fun folderSummary(count: Int): String = when (count) {
+    0 -> "Add a folder \u2014 Android hides documents from apps otherwise"
+    1 -> "Indexing 1 folder"
+    else -> "Indexing $count folders"
+}
+
+/**
+ * A readable name for a tree URI.
+ *
+ * A SAF tree URI's document id is a provider-defined string like
+ * "primary:Documents/Work". The part after the colon is the path the user
+ * recognises; the volume prefix before it is noise to everyone but the
+ * provider. Falls back to the whole id, and then to the raw URI, because a
+ * provider is under no obligation to use that shape at all.
+ */
+private fun folderDisplayName(uri: String): String {
+    val decoded = java.net.URLDecoder.decode(uri, "UTF-8")
+    val documentId = decoded.substringAfterLast("/tree/", "").ifEmpty { return uri }
+    val path = documentId.substringAfter(':', documentId)
+    return path.ifBlank { documentId }
 }

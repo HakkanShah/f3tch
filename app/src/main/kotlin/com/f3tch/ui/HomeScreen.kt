@@ -73,6 +73,13 @@ fun HomeScreen(
     val queryText by viewModel.controller.query.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
+    // OpenDocumentTree, not OpenDocument: a one-off file grant would have to
+    // be re-asked for every file, whereas a tree grant survives restarts and
+    // covers everything the user put inside it.
+    val folderPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri -> uri?.let(viewModel::addIndexedFolder) }
+
     // Accessibility is granted in Android settings, outside this app, so the
     // only reliable moment to re-read it is when the user comes back.
     LifecycleResumeEffect(Unit) {
@@ -157,6 +164,7 @@ fun HomeScreen(
                     state = state,
                     bottomInset = insets.calculateBottomPadding(),
                     onOpenInAppIndexing = onOpenInAppIndexing,
+                    onAddFolder = { folderPicker.launch(null) },
                     onSourceToggle = { sourceId, enable ->
                         viewModel.setSourceEnabled(sourceId, enable)
                         if (enable) {

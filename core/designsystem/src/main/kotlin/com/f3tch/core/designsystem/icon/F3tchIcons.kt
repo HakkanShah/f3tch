@@ -32,6 +32,7 @@ import com.f3tch.core.designsystem.theme.F3tchTints
 import com.f3tch.core.model.IconRef
 import com.f3tch.core.model.ResultCategory
 import com.f3tch.core.model.SourceId
+import androidx.compose.material.icons.rounded.PhotoLibrary
 
 /**
  * Resolves [IconRef.Builtin] names and mime types to vectors.
@@ -105,7 +106,8 @@ object F3tchIcons {
     fun forSource(sourceId: SourceId): ImageVector = when (sourceId) {
         SourceId.INSTALLED_APPS -> Icons.Rounded.Apps
         SourceId.APP_SHORTCUTS -> Icons.Rounded.Shortcut
-        SourceId.DEVICE_FILES -> Icons.Rounded.Folder
+        SourceId.DEVICE_FILES -> Icons.Rounded.PhotoLibrary
+        SourceId.INDEXED_FOLDERS -> Icons.Rounded.Folder
         SourceId.CONTACTS -> Icons.Rounded.Person
         SourceId.CALL_LOG -> Icons.Rounded.Call
         SourceId.IN_APP_CONTENT -> Icons.Rounded.Article

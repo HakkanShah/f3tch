@@ -19,6 +19,22 @@ enum class SourceId(
     INSTALLED_APPS("apps", "Apps", ResultCategory.APPS, requiresNetwork = false, sensitive = false),
     APP_SHORTCUTS("shortcuts", "App shortcuts", ResultCategory.APPS, requiresNetwork = false, sensitive = false),
     DEVICE_FILES("files", "Files on device", ResultCategory.FILES, requiresNetwork = false, sensitive = true),
+
+    /**
+     * Folders the user has explicitly handed over with the system folder
+     * picker, walked through the Storage Access Framework.
+     *
+     * Separate from [DEVICE_FILES] because it answers a question MediaStore
+     * cannot. On Android 13 and up the media permissions grant access to
+     * images, video and audio only, so a PDF in Documents or a spreadsheet in
+     * Downloads is invisible to a MediaStore query no matter how it is
+     * written. The only route to those files that does not involve
+     * MANAGE_EXTERNAL_STORAGE is the user pointing at a folder themselves.
+     *
+     * It also scans by walking a tree rather than by querying a generation
+     * counter, so it cannot share the other source's cursor.
+     */
+    INDEXED_FOLDERS("folders", "Chosen folders", ResultCategory.FILES, requiresNetwork = false, sensitive = true),
     CONTACTS("contacts", "Contacts", ResultCategory.PEOPLE, requiresNetwork = false, sensitive = true),
     CALL_LOG("calls", "Call history", ResultCategory.PEOPLE, requiresNetwork = false, sensitive = true),
     IN_APP_CONTENT("inapp", "In-app content", ResultCategory.IN_APP, requiresNetwork = false, sensitive = true),

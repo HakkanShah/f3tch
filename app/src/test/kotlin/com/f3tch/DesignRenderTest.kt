@@ -140,8 +140,16 @@ class DesignRenderTest {
                         )
                         RowDivider()
                         SettingRow(
+                            title = "Documents & folders",
+                            subtitle = "Add a folder \u2014 Android hides documents from apps otherwise",
+                            icon = F3tchIcons.forSource(SourceId.INDEXED_FOLDERS),
+                            iconTint = F3tchIcons.tintFor(SourceId.INDEXED_FOLDERS),
+                            onClick = {}, showChevron = true,
+                        )
+                        RowDivider()
+                        SettingRow(
                             title = "Content inside apps",
-                            subtitle = "Off \u00b7 needs accessibility access",
+                            subtitle = "Needs accessibility access in Android settings",
                             icon = F3tchIcons.forSource(SourceId.IN_APP_CONTENT),
                             iconTint = F3tchIcons.tintFor(SourceId.IN_APP_CONTENT),
                             onClick = {}, showChevron = true,
