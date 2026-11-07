@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.f3tch.sources.accessibility.AccessibilityGrant
 
 /**
  * State for the in-app screen.
@@ -46,6 +47,7 @@ class HomeViewModel @Inject constructor(
     private val syncScheduler: SyncScheduler,
     private val orchestrator: SyncOrchestrator,
     private val index: AppSearchIndex,
+    private val accessibilityGrant: AccessibilityGrant,
     sourceStateDao: SourceStateDao,
     controllerFactory: SearchControllerFactory,
     val iconLoader: AppIconLoader,
@@ -55,15 +57,28 @@ class HomeViewModel @Inject constructor(
 
     private val lastCrash = MutableStateFlow(CrashReporter.lastCrash(context))
 
+    /**
+     * Whether Android has the accessibility service switched on. Re-read on
+     * resume: the user grants it by leaving for Android settings, so a value
+     * captured once at construction is wrong from the moment it matters.
+     */
+    private val accessibilityGranted = MutableStateFlow(accessibilityGrant.isGranted())
+
+    fun refreshAccessibilityGrant() {
+        accessibilityGranted.value = accessibilityGrant.isGranted()
+    }
+
     val uiState: StateFlow<HomeUiState> =
         combine(
             settings.settings,
             sourceStateDao.observeAll(),
             lastCrash,
-        ) { current, states, crash ->
+            accessibilityGranted,
+        ) { current, states, crash, granted ->
             HomeUiState(
                 settings = current,
                 lastCrash = crash,
+                accessibilityGranted = granted,
                 sourceStatus = states.associate { entity ->
                     entity.sourceKey to SourceStatusUi(
                         documentCount = entity.documentCount,
@@ -155,7 +170,25 @@ data class HomeUiState(
     val sourceStatus: Map<String, SourceStatusUi>,
     /** Stack trace from the previous run, if it ended in a crash. */
     val lastCrash: String?,
-)
+    /** Whether Android itself has the accessibility service switched on. */
+    val accessibilityGranted: Boolean = false,
+) {
+    /**
+     * What to say under "Content inside apps" on the settings list.
+     *
+     * Names the one step that is actually missing. The previous wording read
+     * "On for 3 app(s)" from stored preferences alone, which is true of f3tch
+     * and says nothing about whether Android ever bound the service — so the
+     * row claimed to be working while nothing was being read.
+     */
+    val inAppStatus: String
+        get() = when {
+            !settings.inAppIndexingEnabled -> "Off"
+            !accessibilityGranted -> "Needs accessibility access in Android settings"
+            settings.inAppAllowlist.isEmpty() -> "No apps chosen yet \u2014 nothing is being read"
+            else -> "On for ${settings.inAppAllowlist.size} app(s)"
+        }
+}
 
 data class SourceStatusUi(
     val documentCount: Int,

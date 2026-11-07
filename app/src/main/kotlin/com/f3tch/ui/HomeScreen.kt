@@ -43,6 +43,7 @@ import com.f3tch.core.designsystem.theme.F3tchTextStyles
 import com.f3tch.core.model.SourceId
 import com.f3tch.feature.overlay.OverlayService
 import com.f3tch.feature.search.SearchPanel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 
 /**
  * The in-app surface.
@@ -71,6 +72,13 @@ fun HomeScreen(
     val results by viewModel.controller.results.collectAsStateWithLifecycle()
     val queryText by viewModel.controller.query.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    // Accessibility is granted in Android settings, outside this app, so the
+    // only reliable moment to re-read it is when the user comes back.
+    LifecycleResumeEffect(Unit) {
+        viewModel.refreshAccessibilityGrant()
+        onPauseOrDispose { }
+    }
 
     // The overlay must be (re)started when this screen returns to the
     // foreground. The user leaves to grant "display over other apps" and

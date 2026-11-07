@@ -98,11 +98,7 @@ internal fun SettingsList(
                         // and real disclosure before consent means anything.
                         SettingRow(
                             title = "Content inside apps",
-                            subtitle = if (state.settings.inAppIndexingActive) {
-                                "On for ${state.settings.inAppAllowlist.size} app(s)"
-                            } else {
-                                "Off · needs accessibility access"
-                            },
+                            subtitle = state.inAppStatus,
                             onClick = onOpenInAppIndexing,
                             showChevron = true,
                         )

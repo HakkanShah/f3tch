@@ -7,6 +7,7 @@ import com.f3tch.core.database.entity.InAppAuditEntity
 import com.f3tch.core.datastore.F3tchSettings
 import com.f3tch.core.datastore.SettingsRepository
 import com.f3tch.core.index.AppSearchIndex
+import com.f3tch.sources.accessibility.AccessibilityGrant
 import com.f3tch.core.model.SourceId
 import com.f3tch.sources.apps.InstalledAppsSource
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,11 +32,13 @@ class InAppIndexingViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val installedApps: InstalledAppsSource,
     private val index: AppSearchIndex,
+    private val accessibilityGrant: AccessibilityGrant,
     auditDao: InAppAuditDao,
 ) : ViewModel() {
 
     private val installed = MutableStateFlow<List<AppChoice>>(emptyList())
     private val indexedCount = MutableStateFlow(0)
+    private val granted = MutableStateFlow(false)
 
     val uiState: StateFlow<InAppUiState> =
         combine(
@@ -43,12 +46,14 @@ class InAppIndexingViewModel @Inject constructor(
             auditDao.observeRecent(AUDIT_LIMIT),
             installed,
             indexedCount,
-        ) { current, audit, apps, count ->
+            granted,
+        ) { current, audit, apps, count, accessibilityGranted ->
             InAppUiState(
                 settings = current,
                 auditEntries = audit,
                 installedApps = apps,
                 indexedDocuments = count,
+                accessibilityGranted = accessibilityGranted,
             )
         }.stateIn(
             scope = viewModelScope,
@@ -58,10 +63,24 @@ class InAppIndexingViewModel @Inject constructor(
                 auditEntries = emptyList(),
                 installedApps = emptyList(),
                 indexedDocuments = 0,
+                accessibilityGranted = false,
             ),
         )
 
+    /**
+     * Re-reads the one piece of state the app does not own.
+     *
+     * Called when the screen resumes, because the way a user grants
+     * accessibility access is by leaving for Android settings and coming
+     * back: without this the screen would still be showing the answer from
+     * before they left, which is the moment the answer matters most.
+     */
+    fun refreshAccessibilityGrant() {
+        granted.value = accessibilityGrant.isGranted()
+    }
+
     init {
+        refreshAccessibilityGrant()
         viewModelScope.launch {
             installedApps.ensureLoaded()
             installed.value = installedApps.snapshot()
@@ -133,6 +152,30 @@ data class InAppUiState(
     val auditEntries: List<InAppAuditEntity>,
     val installedApps: List<AppChoice>,
     val indexedDocuments: Int,
-)
+    /** Whether Android itself has the service switched on. Not ours to set. */
+    val accessibilityGranted: Boolean,
+) {
+    /**
+     * The one thing standing between the user and in-app results, or null
+     * when nothing is.
+     *
+     * Three separate switches have to line up and they live in three places,
+     * so a screen that reports them independently leaves the user to work out
+     * which one they are missing. Naming the single next step is the whole
+     * fix for "I granted accessibility and nothing happened".
+     */
+    val blockingStep: Step?
+        get() = when {
+            !settings.inAppIndexingEnabled -> Step.ENABLE
+            !accessibilityGranted -> Step.GRANT
+            settings.inAppAllowlist.isEmpty() -> Step.CHOOSE_APPS
+            else -> null
+        }
+
+    /** True only when all three line up and content is genuinely being read. */
+    val reallyActive: Boolean get() = blockingStep == null
+
+    enum class Step { ENABLE, GRANT, CHOOSE_APPS }
+}
 
 data class AppChoice(val packageName: String, val label: String)

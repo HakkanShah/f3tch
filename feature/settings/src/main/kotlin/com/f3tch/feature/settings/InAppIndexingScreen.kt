@@ -47,6 +47,12 @@ import com.f3tch.core.designsystem.theme.F3tchTextStyles
 import com.f3tch.core.database.entity.InAppAuditEntity
 import java.text.DateFormat
 import java.util.Date
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.ui.draw.clip
+import androidx.lifecycle.compose.LifecycleResumeEffect
 
 /**
  * In-app indexing: the switch, the app picker, and the audit log.
@@ -66,6 +72,14 @@ fun InAppIndexingScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val allowlist = state.settings.inAppAllowlist
+
+    // Granting accessibility means leaving for Android settings and coming
+    // back, so the answer is only ever stale at the moment it matters. Re-read
+    // it on every resume rather than once at construction.
+    LifecycleResumeEffect(Unit) {
+        viewModel.refreshAccessibilityGrant()
+        onPauseOrDispose { }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -152,12 +166,10 @@ fun InAppIndexingScreen(
                             Column(Modifier.weight(1f)) {
                                 Text("Index content in chosen apps", style = F3tchTextStyles.ResultTitle)
                                 Text(
-                                    if (state.settings.inAppIndexingActive) {
+                                    if (state.reallyActive) {
                                         "On · ${state.indexedDocuments} screens indexed"
-                                    } else if (state.settings.inAppIndexingEnabled && allowlist.isEmpty()) {
-                                        "On, but no apps chosen yet — nothing is being read"
                                     } else {
-                                        "Off"
+                                        "Nothing is being read yet"
                                     },
                                     style = F3tchTextStyles.ResultMeta,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -168,25 +180,51 @@ fun InAppIndexingScreen(
                                 onCheckedChange = viewModel::setEnabled,
                             )
                         }
-                        if (state.settings.inAppIndexingEnabled) {
-                            Spacer(Modifier.height(8.dp))
-                            TextButton(
-                                onClick = {
-                                    context.startActivity(
-                                        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                    )
-                                },
-                            ) {
-                                Text("Open Android accessibility settings")
-                            }
-                            Text(
-                                "f3tch also has to be switched on there before it can read " +
-                                    "anything. Android requires that step separately.",
-                                style = F3tchTextStyles.ResultMeta,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+
+                        // Three switches in three different places have to
+                        // line up. Listing them with their real state is the
+                        // fix for granting accessibility and seeing nothing
+                        // change: the screen now says which one is missing.
+                        Spacer(Modifier.height(12.dp))
+                        StepRow(
+                            number = 1,
+                            text = "Turn on in-app indexing",
+                            done = state.settings.inAppIndexingEnabled,
+                            current = state.blockingStep == InAppUiState.Step.ENABLE,
+                        )
+                        StepRow(
+                            number = 2,
+                            text = if (state.accessibilityGranted) {
+                                "f3tch is on in Android accessibility settings"
+                            } else {
+                                "Switch f3tch on in Android accessibility settings"
+                            },
+                            done = state.accessibilityGranted,
+                            current = state.blockingStep == InAppUiState.Step.GRANT,
+                            action = "Open settings".takeIf { !state.accessibilityGranted },
+                            onAction = {
+                                context.startActivity(
+                                    Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            },
+                        )
+                        StepRow(
+                            number = 3,
+                            text = if (allowlist.isEmpty()) {
+                                "Choose which apps to read"
+                            } else {
+                                "Reading ${allowlist.size} app(s)"
+                            },
+                            done = allowlist.isNotEmpty(),
+                            current = state.blockingStep == InAppUiState.Step.CHOOSE_APPS,
+                            // The list is on this screen, below. Said plainly
+                            // because the previous version left the user to
+                            // discover that granting the permission was not
+                            // the last step.
+                            hint = "Scroll down to the list"
+                                .takeIf { state.blockingStep == InAppUiState.Step.CHOOSE_APPS },
+                        )
                     }
                 }
             }
@@ -196,7 +234,11 @@ fun InAppIndexingScreen(
             item(key = "apps_header") {
                 F3tchSectionHeader(
                     label = "Apps to include",
-                    trailingLabel = "${allowlist.size} chosen",
+                    trailingLabel = if (allowlist.isEmpty()) {
+                        "none yet — pick at least one"
+                    } else {
+                        "${allowlist.size} chosen"
+                    },
                     modifier = Modifier.padding(horizontal = 10.dp),
                 )
             }
@@ -300,6 +342,84 @@ private fun AuditRow(entry: InAppAuditEntity) {
                     style = F3tchTextStyles.ResultMeta,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+    }
+}
+
+/**
+ * One line of the setup checklist.
+ *
+ * A number and a tick rather than three independent switches: the steps are
+ * ordered and each only matters once the one before it is done, which three
+ * switches side by side actively hide. The current step is the only one drawn
+ * at full strength, so the eye lands on the thing to do next.
+ */
+@Composable
+private fun StepRow(
+    number: Int,
+    text: String,
+    done: Boolean,
+    current: Boolean,
+    action: String? = null,
+    hint: String? = null,
+    onAction: () -> Unit = {},
+) {
+    val colors = MaterialTheme.colorScheme
+    val emphasis = when {
+        current -> 1f
+        done -> 0.75f
+        else -> 0.45f
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(top = 1.dp)
+                .size(18.dp)
+                .clip(CircleShape)
+                .background(
+                    if (done) colors.primary.copy(alpha = 0.22f)
+                    else colors.onSurface.copy(alpha = 0.08f),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (done) {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = colors.primary,
+                    modifier = Modifier.size(12.dp),
+                )
+            } else {
+                Text(
+                    text = "$number",
+                    style = F3tchTextStyles.ResultMeta,
+                    color = colors.onSurfaceVariant.copy(alpha = emphasis),
+                )
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = text,
+                style = F3tchTextStyles.ResultMeta,
+                color = colors.onSurface.copy(alpha = emphasis),
+            )
+            if (hint != null) {
+                Text(
+                    text = hint,
+                    style = F3tchTextStyles.ResultMeta,
+                    color = colors.onSurfaceVariant.copy(alpha = 0.7f),
+                )
+            }
+        }
+        if (action != null) {
+            Spacer(Modifier.width(8.dp))
+            TextButton(onClick = onAction, contentPadding = PaddingValues(horizontal = 10.dp)) {
+                Text(action, style = F3tchTextStyles.ResultMeta)
             }
         }
     }
