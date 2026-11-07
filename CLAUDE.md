@@ -6,6 +6,9 @@
 - Conventional-commit style subjects (`feat:`, `fix:`, `perf:`, `refactor:`, `build:`,
   `docs:`). Imperative mood, no trailing period.
 - Push phase by phase on the working branch; keep each commit independently buildable.
+- Author identity is `HakkanShah <hakkanparvez@gmail.com>`, set in `.git/config`.
+  Verify with `git log --format='%an <%ae>'` before pushing — a global git config of
+  `Claude <noreply@anthropic.com>` will otherwise silently win.
 
 ## Deliverables
 - After **every** functional change, build the APK and hand it over for testing.

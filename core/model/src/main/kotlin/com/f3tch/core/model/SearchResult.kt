@@ -1,5 +1,9 @@
 package com.f3tch.core.model
 
+import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+
 /**
  * A ranked, display-ready result.
  *
@@ -7,6 +11,7 @@ package com.f3tch.core.model
  * is a stable Compose input — the overlay re-renders on every keystroke and
  * cannot afford unstable parameters forcing recomposition of every row.
  */
+@Immutable
 data class SearchResult(
     val id: String,
     val sourceId: SourceId,
@@ -21,8 +26,17 @@ data class SearchResult(
     val sensitivity: Sensitivity = Sensitivity.PERSONAL,
     /** Final blended score; higher sorts first. */
     val score: Float = 0f,
-    /** Secondary actions, e.g. "Call", "Copy number", "Open containing folder". */
-    val secondaryActions: List<SecondaryAction> = emptyList(),
+    /**
+     * Secondary actions, e.g. "Call", "Copy number".
+     *
+     * `ImmutableList`, not `List`: Compose treats `List` as unstable because
+     * the runtime cannot prove the instance is not an `ArrayList` someone
+     * still holds a reference to. That downgrades every row's skipping to
+     * instance equality — and this list is re-derived on every keystroke, so
+     * instance equality always fails. The immutable type makes stability
+     * provable rather than promised.
+     */
+    val secondaryActions: ImmutableList<SecondaryAction> = persistentListOf(),
     /** Which search phase produced this row; used for latency telemetry. */
     val phase: SearchPhase = SearchPhase.LOCAL_INDEX,
 ) {
@@ -42,6 +56,7 @@ data class SearchResult(
         }
 }
 
+@Immutable
 data class SecondaryAction(
     val id: String,
     val label: String,

@@ -6,6 +6,7 @@ import android.graphics.drawable.Drawable
 import android.os.Process
 import android.util.LruCache
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -41,6 +42,13 @@ import javax.inject.Singleton
  * [ICON_PX] is ~40KB, and bounding total memory matters more than bounding
  * count on a device with 400 apps installed.
  */
+/**
+ * `@Stable` is an honest claim here: this is a process singleton with no
+ * public mutable properties, so its identity never changes and Compose can
+ * treat it as a stable parameter rather than forcing recomposition of every
+ * row that receives it.
+ */
+@Stable
 @Singleton
 class AppIconLoader @Inject constructor(
     @ApplicationContext private val context: Context,

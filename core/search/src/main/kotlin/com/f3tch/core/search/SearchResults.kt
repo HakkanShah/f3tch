@@ -1,9 +1,13 @@
 package com.f3tch.core.search
 
+import androidx.compose.runtime.Immutable
 import com.f3tch.core.model.ResultCategory
 import com.f3tch.core.model.SearchPhase
 import com.f3tch.core.model.SearchQuery
 import com.f3tch.core.model.SearchResult
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 /**
  * A snapshot of what f3tch currently knows about one query.
@@ -13,9 +17,10 @@ import com.f3tch.core.model.SearchResult
  * distinguish "no results" from "not finished looking yet" — the difference
  * between showing an empty state and showing nothing.
  */
+@Immutable
 data class SearchResults(
     val query: SearchQuery,
-    val sections: List<ResultSection>,
+    val sections: ImmutableList<ResultSection>,
     /** The furthest phase that has reported. */
     val phase: SearchPhase,
     /** True while later phases may still add results. */
@@ -30,7 +35,7 @@ data class SearchResults(
     companion object {
         fun empty(query: SearchQuery = SearchQuery.Empty) = SearchResults(
             query = query,
-            sections = emptyList(),
+            sections = persistentListOf(),
             phase = SearchPhase.INSTANT,
             settling = false,
             totalCount = 0,
@@ -39,9 +44,10 @@ data class SearchResults(
 }
 
 /** One category's worth of results. */
+@Immutable
 data class ResultSection(
     val category: ResultCategory,
-    val results: List<SearchResult>,
+    val results: ImmutableList<SearchResult>,
     /** True when results were dropped by the category cap. */
     val truncated: Boolean = false,
 )

@@ -1,5 +1,6 @@
 package com.f3tch.core.model
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -10,6 +11,7 @@ import kotlinx.serialization.Serializable
  * boundaries, be cached, unit-tested, and persisted in the index without
  * dragging Android framework types into the domain layer.
  */
+@Immutable
 @Serializable
 sealed interface LaunchAction {
 

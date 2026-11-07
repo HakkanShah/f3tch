@@ -81,6 +81,65 @@ Depth comes from a hairline border, a 1px specular arc on the top edge, and a
 real elevation shadow. There are no decorative gradients anywhere; the only
 gradient in the codebase is confined to that 1px stroke.
 
+## Size and startup
+
+Measured on the release build, not estimated.
+
+```
+universal APK   15.3 MB
+arm64-v8a        5.7 MB   <- what a modern phone installs
+armeabi-v7a      4.5 MB
+x86_64           5.9 MB   (emulators)
+```
+
+The interesting part is *where* the weight is:
+
+| | uncompressed | in-APK |
+|---|---|---|
+| native libs | 13.01 MB | 13.01 MB |
+| DEX (all code) | 3.90 MB | **1.93 MB** |
+| resources + assets | 0.40 MB | 0.25 MB |
+
+**85% of a universal APK is native code**, and almost all of it is
+`libicing.so` — the search engine behind AppSearch's local storage — shipped
+once per ABI. So the single biggest size win is ABI splitting, which takes the
+arm64 APK from 15.3 MB to 5.7 MB without removing anything. For Play,
+`bundleRelease` does the same thing server-side.
+
+That 3.4 MB of Icing is the price of an **app-private** index.
+`appsearch-platform-storage` would drop the native library entirely on API
+31+ by using the system AppSearch service instead — but it moves the index
+into a system-managed store, which is the wrong trade for an app whose whole
+privacy position is that the index is app-private and wipeable. Local storage
+is the deliberate choice.
+
+The code itself is already tight: R8 repackages most classes to single-letter
+names, and `material-icons-extended` — usually a size complaint — contributes
+**zero retained classes** after shrinking.
+
+### Startup
+
+- **Baseline and startup profiles** are checked in
+  (`app/src/main/baseline-prof.txt`), so the cold-start and overlay-open paths
+  are AOT-compiled at install and laid out contiguously in the DEX. They are
+  hand-authored; generating them from a Macrobenchmark run is roadmap item 1.1
+  and would be strictly better.
+- **Nothing blocking in `Application.onCreate`.** Scheduling work needs a
+  preference read, so it is dispatched rather than run inline.
+- **The network and auth graph is off the startup path.** `SourceRegistry` has
+  to hold instances of every source, so Dagger was constructing an
+  `OkHttpClient` — and with it the interceptor chain, the OAuth manager, the
+  token store and an Android Keystore handle — simply because the app was
+  opened. `GoogleApi` now takes a `dagger.Lazy<OkHttpClient>`, so none of it
+  is built until a cloud sync runs.
+- **Compose stability is verified, not assumed.** Build with
+  `-PcomposeMetrics` to regenerate the compiler reports. Every composable on
+  the search path is skippable, and the only remaining unstable parameter is
+  `ImageBitmap?`, which is a framework type. `SearchResults`, `ResultSection`
+  and `SearchResult` use `ImmutableList` rather than `List` so stability is
+  provable instead of promised — `List` is unstable to Compose because the
+  runtime cannot prove the instance is not an `ArrayList` someone still holds.
+
 ## Battery
 
 - Contacts, call log and media are **content-URI triggered** with a 30s settle

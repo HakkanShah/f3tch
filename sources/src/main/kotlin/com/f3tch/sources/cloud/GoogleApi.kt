@@ -5,6 +5,7 @@ import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import com.f3tch.core.network.di.NetworkJson
+import dagger.Lazy
 import okhttp3.Request
 import java.io.IOException
 import javax.inject.Inject
@@ -33,7 +34,23 @@ import javax.inject.Singleton
  */
 @Singleton
 class GoogleApi @Inject constructor(
-    private val client: OkHttpClient,
+    /**
+     * `dagger.Lazy`, not `OkHttpClient`, and this is a startup fix rather
+     * than a style choice.
+     *
+     * `SourceRegistry` has to hold instances of every source (it groups them
+     * by id and by capability interface), so Dagger constructs the whole
+     * multibound set as soon as anything asks for the registry — which the
+     * search pipeline does on first composition. With an eager
+     * `OkHttpClient` parameter that meant **opening the app** built an HTTP
+     * client, its interceptor chain, the OAuth manager, the token store and
+     * an Android Keystore handle, plus an OkHttp disk `Cache` pointing at a
+     * directory. None of that is needed until a cloud sync actually runs.
+     *
+     * Deferring it here moves the entire network and auth graph off the
+     * startup path without complicating the registry.
+     */
+    private val client: Lazy<OkHttpClient>,
     /**
      * `@PublishedApi` because [get] is a reified inline function and therefore
      * compiled into the caller, which needs access to the codec. The
@@ -59,7 +76,7 @@ class GoogleApi @Inject constructor(
      */
     suspend fun getRaw(url: HttpUrl): String? {
         val request = Request.Builder().url(url).get().build()
-        client.newCall(request).execute().use { response ->
+        client.get().newCall(request).execute().use { response ->
             return when {
                 response.isSuccessful -> response.body?.string()
 

@@ -1,0 +1,19 @@
+# ---------------------------------------------------------------------------
+# f3tch startup profile
+#
+# Distinct from baseline-prof.txt: this one does not drive AOT compilation,
+# it drives **DEX layout**. AGP uses it to order classes in classes.dex so
+# that everything touched during startup sits in as few contiguous pages as
+# possible, cutting page faults before any code runs.
+#
+# Deliberately narrower than the baseline profile. Adding the per-keystroke
+# search path here would be counterproductive: including code that does not
+# run before first frame dilutes the locality this is meant to create.
+# ---------------------------------------------------------------------------
+
+HSPLcom/f3tch/F3tchApplication;->**(**)**
+HSPLcom/f3tch/Hilt_F3tchApplication;->**(**)**
+HSPLcom/f3tch/ui/MainActivity;->**(**)**
+HSPLcom/f3tch/ui/F3tchNavHostKt;->**(**)**
+HSPLcom/f3tch/core/designsystem/theme/**->**(**)**
+HSPLcom/f3tch/core/designsystem/glass/**->**(**)**

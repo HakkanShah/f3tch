@@ -35,6 +35,11 @@ internal fun Project.configureAndroidKotlin(android: CommonExtension) {
             "/META-INF/DEPENDENCIES",
             "/META-INF/LICENSE*",
             "/META-INF/NOTICE*",
+            // AndroidX ships per-artifact licences at META-INF/androidx/*/LICENSE.txt,
+            // which the rooted patterns above do not match.
+            "META-INF/**/LICENSE.txt",
+            "META-INF/**/NOTICE.txt",
+            "META-INF/versions/**",
             "META-INF/*.kotlin_module",
             "DebugProbesKt.bin",
         ),
