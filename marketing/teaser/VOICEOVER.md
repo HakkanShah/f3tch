@@ -1,56 +1,59 @@
-# f3tch teaser — voiceover script
+# f3tch teaser — voiceover
 
-Timed to `f3tch-teaser-1080p.mp4` (20s, 30fps). **Not recorded**: this build
-environment has no text-to-speech engine of any kind, so the video ships with
-score and sound design only. The cut is written to work silent — every line
-below is already on screen as type — so a voiceover is an addition, not a
-dependency.
+Recorded with ElevenLabs, voice **Daniel** (`onwK4e9ZLuTAKqWW03F9`), model
+`eleven_multilingual_v2`, stability 0.5, similarity 0.75, speaker boost on,
+speed 0.95.
 
-Read warm, unhurried, slightly low. Roughly 95 words per minute. Leave the
-pauses; the picture is doing work in them.
+## The lines as recorded
 
-| In | Out | Line |
-|----|-----|------|
-| 0.8 | 2.6 | "Everything you own is on this phone. Almost none of it is findable." |
-| 3.4 | 5.6 | *(silence — let the mark land)* |
-| 6.4 | 8.0 | "One box, over whatever you're doing." |
-| 8.4 | 10.8 | "Apps. Files. People. Before you finish typing." |
-| 11.6 | 14.2 | "It looks everywhere at once — your device, your Drive, your mail." |
-| 15.2 | 17.6 | "And it never leaves the phone." |
-| 18.4 | 19.8 | "f3tch. Everything on this device, one search." |
+| Start | Length | Line |
+|-------|--------|------|
+| 0.55 | 2.82s | "Everything you own is on this phone." |
+| 7.00 | 4.02s | "Apps, files, people. Before you finish typing." |
+| 11.60 | 3.24s | "Your device. Your Drive. Your mail." |
+| 15.50 | 1.91s | "And it never leaves the phone." |
+| 18.10 | 1.85s | "Fetch. One search." |
 
-## If you want it spoken
+13.8s of speech in a 20s cut, with real gaps. Three things worth knowing if
+you re-record it:
 
-Any of these will take the table above directly:
+**"f3tch" is written "Fetch" for the engine.** Given the digit it reads
+"eff-three-tee-see-aitch", which is not the brand name.
 
-- **ElevenLabs** — "Adam" or "Daniel" at stability 45, similarity 75.
-- **Play.ht**, **Azure Neural TTS** (`en-GB-RyanNeural`), **Google WaveNet**.
-- Or record it yourself; at 20 seconds a phone mic in a quiet room with a
-  duvet behind you is genuinely fine.
+**A line was cut.** The first script had "One box, over anything." at 6.4s.
+The overlay scene runs 6.0–11.3s and that line plus the next needed 6.1s of
+the 5.3s available, so keeping both meant talking over the one shot that
+actually shows the product. The panel now opens in silence.
 
-Drop the resulting `vo.wav` next to the video and mux:
+**The first script ran 23s of speech into a 20s film.** Written copy reads
+much faster in the head than it speaks. Budget roughly 2.5 words per second
+and leave a third of the running time empty.
 
-```sh
-ffmpeg -i f3tch-teaser-1080p.mp4 -i vo.wav \
-  -filter_complex "[0:a]volume=0.45[bed];[bed][1:a]amix=inputs=2:normalize=0,\
-loudnorm=I=-14:TP=-1.0" \
-  -c:v copy -c:a aac -b:a 192k f3tch-teaser-vo.mp4
-```
+## How the audio is assembled
 
-The `volume=0.45` ducks the score under the voice. Without it the bed and the
-voice fight over the same low-mid range and both lose.
+The score is ducked under the voice by a real sidechain compressor
+(`sidechaincompress`, threshold 0.03, ratio 8, 15ms attack, 450ms release),
+not a static volume cut — the bed only steps back while someone is actually
+speaking, and comes back up in the gaps. Then `loudnorm` to −14 LUFS with a
+−1 dBTP ceiling, the usual target for social.
+
+To re-record and re-mux, put the lines in `vo/1.mp3` … `vo/6.mp3` and run
+`./build.sh --with-vo`.
 
 ## Music licensing
 
-The score is synthesised from scratch by `build.sh` — sine tones, filtered
-noise, no samples and no library track — so there is nothing to clear and
-nothing to attribute. It is deliberately plain: a low A-minor drone, a swell
-into the logo, and ticks keyed to the typing and the cards. If you replace it
-with a licensed track, keep the hits at 3.0s, 15.0s and 18.0s; the cut is
-edited to them.
+The score is synthesised from scratch — sine tones and filtered noise through
+ffmpeg, no samples, no library track — so there is nothing to clear and
+nothing to attribute. A low A-minor drone, a swell into the logo, chord stabs,
+and ticks keyed to the typing and the cards. If you swap in a licensed track,
+keep the hits at 3.0s, 15.0s and 18.0s; the edit is cut to them.
 
-## Rebuilding
+## Credentials
 
-`./build.sh` regenerates frames and re-encodes. `track_norm.wav` is not in the
-repository (it is a 4MB render of a deterministic synth chain); regenerate it
-with the cue list in the project history, or substitute your own track.
+Nothing in this directory contains an API key and nothing should. The build
+script reads `ELEVENLABS_API_KEY` from the environment:
+
+```sh
+export ELEVENLABS_API_KEY=...   # never commit this
+./build.sh --with-vo
+```
