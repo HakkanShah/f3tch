@@ -33,8 +33,9 @@ import com.f3tch.core.model.IconRef
 import com.f3tch.core.model.ResultCategory
 import com.f3tch.core.model.SourceId
 import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.Screenshot
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Lock
 
 /**
  * Resolves [IconRef.Builtin] names and mime types to vectors.
@@ -72,8 +73,9 @@ object F3tchIcons {
         "cloud" -> Icons.Rounded.Cloud
         "settings" -> Icons.Rounded.Settings
         "web" -> Icons.Rounded.Language
-        "flashlight" -> Icons.Rounded.FlashlightOn
         "screenshot" -> Icons.Rounded.Screenshot
+        "recents" -> Icons.Rounded.Layers
+        "lock" -> Icons.Rounded.Lock
         "copy" -> Icons.Rounded.ContentCopy
         else -> Icons.Rounded.Description
     }

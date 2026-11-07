@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -104,38 +105,39 @@ internal fun SettingsList(
 
         item(key = "sources_label") { SettingsSectionLabel("What f3tch indexes") }
 
-        item(key = "sources") {
-            SettingsGroup {
-                val indexable = SourceId.indexed.filter {
-                    it != SourceId.GOOGLE_DRIVE && it != SourceId.GMAIL
-                }
-                indexable.forEachIndexed { index, sourceId ->
-                    if (index > 0) RowDivider()
-                    if (sourceId == SourceId.INDEXED_FOLDERS) {
-                        // A switch here would be the same trap the
-                        // accessibility toggle was: on, but with nothing
-                        // behind it. Access comes from folders the user
-                        // hands over, so the row opens the picker.
-                        SettingRow(
+        // A two-column grid rather than the full-width list this replaced.
+        // Eleven sources as rows ran well past one screen, so the page read
+        // as an undifferentiated column of switches and you had to scroll to
+        // learn what f3tch could index at all. Chunked here rather than with
+        // a LazyVerticalGrid because the surrounding scroller is already a
+        // LazyColumn, and nesting a lazy grid inside one is both unsupported
+        // and unnecessary for a fixed set this size.
+        val sourceCards = SourceId.indexed.filter {
+            it != SourceId.GOOGLE_DRIVE && it != SourceId.GMAIL
+        }
+        items(sourceCards.chunked(2), key = { row -> "src:" + row.first().key }) { row ->
+            SourceGridRow(modifier = Modifier.padding(bottom = 10.dp)) { cellModifier ->
+                row.forEach { sourceId ->
+                    when (sourceId) {
+                        SourceId.INDEXED_FOLDERS -> SourceCard(
                             title = "Documents & folders",
                             subtitle = folderSummary(state.settings.indexedFolders.size),
                             icon = F3tchIcons.forSource(sourceId),
                             iconTint = F3tchIcons.tintFor(sourceId),
                             onClick = onAddFolder,
-                            showChevron = true,
+                            modifier = cellModifier,
                         )
-                    } else if (sourceId == SourceId.IN_APP_CONTENT) {
-                        // The one source that cannot honestly be a switch: it
-                        // needs the accessibility permission, an app picker
-                        // and real disclosure before consent means anything.
-                        SettingRow(
-                            title = "Content inside apps",
+
+                        SourceId.IN_APP_CONTENT -> SourceCard(
+                            title = "Content in apps",
                             subtitle = state.inAppStatus,
+                            icon = F3tchIcons.forSource(sourceId),
+                            iconTint = F3tchIcons.tintFor(sourceId),
                             onClick = onOpenInAppIndexing,
-                            showChevron = true,
+                            modifier = cellModifier,
                         )
-                    } else {
-                        SettingRow(
+
+                        else -> SourceCard(
                             title = sourceId.displayName,
                             subtitle = state.sourceStatus[sourceId.key]
                                 .describe(state.settings.isEnabled(sourceId)),
@@ -143,9 +145,13 @@ internal fun SettingsList(
                             iconTint = F3tchIcons.tintFor(sourceId),
                             checked = state.settings.isEnabled(sourceId),
                             onCheckedChange = { onSourceToggle(sourceId, it) },
+                            modifier = cellModifier,
                         )
                     }
                 }
+                // An odd count would otherwise stretch the last card across
+                // both columns and break the grid's rhythm.
+                if (row.size == 1) Spacer(cellModifier)
             }
         }
 

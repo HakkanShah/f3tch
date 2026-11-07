@@ -91,6 +91,12 @@ class OverlayService : LifecycleService() {
     private var results by mutableStateOf(SearchResults.empty())
     private var blurActive by mutableStateOf(false)
 
+    /**
+     * When the panel last closed because a result was opened, on the
+     * monotonic clock. Null when it was dismissed outright.
+     */
+    private var leftToOpenResultAtMillis: Long? = null
+
     override fun onCreate() {
         super.onCreate()
         val glass = GlassCapability(this)
@@ -250,6 +256,17 @@ class OverlayService : LifecycleService() {
 
     private fun showPanel() {
         val root = ensurePanel() ?: return
+
+        // A query kept from the last open is only worth restoring while the
+        // user is plausibly still on the same errand. Past that it is someone
+        // else's search, and finding a stale word already typed is worse than
+        // finding an empty box.
+        val resumable = leftToOpenResultAtMillis?.let {
+            android.os.SystemClock.elapsedRealtime() - it < RESUME_QUERY_WINDOW_MS
+        } == true
+        if (!resumable) controller.clear()
+        leftToOpenResultAtMillis = null
+
         root.dismissEnabled = true
         panelVisible = true
         windows.update(root, windows.panelParams(interactive = true))
@@ -257,12 +274,23 @@ class OverlayService : LifecycleService() {
         bubble?.visibility = android.view.View.GONE
     }
 
-    private fun hidePanel() {
+    /**
+     * @param keepQuery true when the panel is closing because the user went
+     *   off to open a result. Clearing the query then is what forced them to
+     *   type the whole search again on the way back, which for anything that
+     *   opens full-screen — a PDF, a chat — is every single time.
+     */
+    private fun hidePanel(keepQuery: Boolean = false) {
         val root = panelRoot ?: return
         if (!panelVisible) return
         panelVisible = false
         root.dismissEnabled = false
-        controller.clear()
+        if (keepQuery) {
+            leftToOpenResultAtMillis = android.os.SystemClock.elapsedRealtime()
+        } else {
+            leftToOpenResultAtMillis = null
+            controller.clear()
+        }
         windows.update(root, windows.panelParams(interactive = false))
         panelHost?.onHidden()
         bubble?.visibility = android.view.View.VISIBLE
@@ -288,7 +316,9 @@ class OverlayService : LifecycleService() {
                     iconLoader = iconLoader,
                     onQueryChange = controller::onQueryChange,
                     onResultClick = { result ->
-                        if (controller.open(result)) hidePanel()
+                        // Keep the query: the user is stepping out to look at
+                        // this, not finishing with the search.
+                        if (controller.open(result)) hidePanel(keepQuery = true)
                     },
                     onSubmit = {
                         controller.submitToWeb()
@@ -367,6 +397,15 @@ class OverlayService : LifecycleService() {
     }
 
     companion object {
+        /**
+         * How long a query survives the user stepping away to open a result.
+         *
+         * Two minutes covers glancing at a PDF or replying to a message and
+         * coming back for the next hit, which is the case this exists for,
+         * without a search from this morning greeting them this afternoon.
+         */
+        private const val RESUME_QUERY_WINDOW_MS = 2 * 60 * 1000L
+
         private const val TAG = "OverlayService"
         private const val CHANNEL_ID = "f3tch_overlay"
         private const val NOTIFICATION_ID = 1001

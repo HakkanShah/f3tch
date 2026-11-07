@@ -22,21 +22,24 @@ import javax.inject.Singleton
  * that it is both universally wanted and awkward to reach otherwise.
  */
 @Singleton
-class QuickActions @Inject constructor(
-    private val deviceActions: DeviceActions,
-) {
+class QuickActions @Inject constructor() {
 
     /**
-     * @param canScreenshot whether the accessibility service is bound; taking
-     *   a screenshot is a method on that service and does not exist without
-     *   it, so the tile is hidden rather than shown and failing.
+     * @param canPerformGlobal whether the accessibility service is bound.
+     *   Screenshot, recents and lock are all `performGlobalAction` calls on
+     *   that service and do not exist without it, so those tiles are hidden
+     *   rather than shown and failing.
      */
-    fun available(canScreenshot: Boolean): List<SearchResult> = buildList {
-        if (deviceActions.hasTorch) {
-            add(row(ACTION_TORCH, "Torch", "flashlight"))
-        }
-        if (canScreenshot) {
+    fun available(canPerformGlobal: Boolean): List<SearchResult> = buildList {
+        // First, because it is the only one that is about searching. The
+        // commonest reason to copy a tracking number, an order id or an error
+        // string is to go and look it up somewhere.
+        add(row(ACTION_PASTE_SEARCH, "Paste & search", "copy"))
+
+        if (canPerformGlobal) {
             add(row(ACTION_SCREENSHOT, "Screenshot", "screenshot"))
+            add(row(ACTION_RECENTS, "Recents", "recents"))
+            add(row(ACTION_LOCK, "Lock", "lock"))
         }
     }
 
@@ -57,8 +60,10 @@ class QuickActions @Inject constructor(
          * launcher to perform something rather than start an activity, and it
          * is namespaced so it can never collide with a real intent action.
          */
-        const val ACTION_TORCH = "f3tch.device.TORCH"
+        const val ACTION_PASTE_SEARCH = "f3tch.device.PASTE_SEARCH"
         const val ACTION_SCREENSHOT = "f3tch.device.SCREENSHOT"
+        const val ACTION_RECENTS = "f3tch.device.RECENTS"
+        const val ACTION_LOCK = "f3tch.device.LOCK"
 
         const val PREFIX = "f3tch.device."
     }

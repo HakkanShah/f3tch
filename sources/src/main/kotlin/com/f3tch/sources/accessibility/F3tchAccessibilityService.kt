@@ -242,12 +242,27 @@ class F3tchAccessibilityService : AccessibilityService() {
 
         val isBound: Boolean get() = bound != null
 
-        fun takeScreenshot(): Boolean {
+        fun takeScreenshot(): Boolean = global(GLOBAL_ACTION_TAKE_SCREENSHOT)
+
+        fun showRecents(): Boolean = global(GLOBAL_ACTION_RECENTS)
+
+        fun lockScreen(): Boolean =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                global(GLOBAL_ACTION_LOCK_SCREEN)
+            } else {
+                false
+            }
+
+        /**
+         * Global actions only exist while Android has the service bound, and
+         * an unsupported one returns false rather than throwing — but an OEM
+         * build that has removed it can throw, so the call is guarded.
+         */
+        private fun global(action: Int): Boolean {
             val service = bound ?: return false
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
-            return runCatching {
-                service.performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT)
-            }.getOrDefault(false)
+            return runCatching { service.performGlobalAction(action) }
+                .onFailure { F3tchLog.w(TAG, "global action $action failed", it) }
+                .getOrDefault(false)
         }
 
         const val TAG = "F3tchA11y"

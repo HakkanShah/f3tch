@@ -125,31 +125,7 @@ internal fun SettingRow(
         when {
             checked != null && onCheckedChange != null -> {
                 Spacer(Modifier.width(14.dp))
-                Switch(
-                    checked = checked,
-                    onCheckedChange = onCheckedChange,
-                    /*
-                     * Monochrome, deliberately.
-                     *
-                     * An accent-coloured switch looks fine alone and terrible
-                     * in a list: six enabled sources became a column of
-                     * identical amber pills, which is the same failure as the
-                     * blue it replaced — an accent everywhere means nothing.
-                     * "On" is signalled by contrast; the amber is kept for the
-                     * caret, the focus ring and a selected chip.
-                     */
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        // Not pure white. At full strength the track was the
-                        // brightest thing on the screen and pulled the eye
-                        // away from the labels it belongs to.
-                        checkedTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f),
-                        checkedBorderColor = Color.Transparent,
-                        uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        uncheckedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                    ),
-                )
+                F3tchSwitch(checked = checked, onCheckedChange = onCheckedChange)
             }
 
             trailingText != null -> {
@@ -209,6 +185,41 @@ internal fun SettingsSectionLabel(text: String) {
             end = Gutter,
             top = 28.dp,
             bottom = 10.dp,
+        ),
+    )
+}
+
+/**
+ * The app's switch.
+ *
+ * Monochrome, deliberately. An accent-coloured switch looks fine alone and
+ * terrible in a list: six enabled sources became a column of identical amber
+ * pills, which is the same failure as the blue it replaced — an accent
+ * everywhere means nothing. "On" is signalled by contrast; the accent is kept
+ * for the caret, the focus ring and a selected chip.
+ *
+ * Extracted so the settings rows and the source grid cannot drift apart: two
+ * switch styles on one screen reads as two different apps.
+ */
+@Composable
+internal fun F3tchSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = modifier,
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            // Not pure white. At full strength the track was the brightest
+            // thing on screen and pulled the eye off the label it belongs to.
+            checkedTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f),
+            checkedBorderColor = Color.Transparent,
+            uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            uncheckedBorderColor = MaterialTheme.colorScheme.outlineVariant,
         ),
     )
 }

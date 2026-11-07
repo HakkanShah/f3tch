@@ -44,6 +44,10 @@ import com.f3tch.core.model.SourceId
 import com.f3tch.feature.overlay.OverlayService
 import com.f3tch.feature.search.SearchPanel
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 
 /**
  * The in-app surface.
@@ -121,16 +125,41 @@ fun HomeScreen(
                 .fillMaxWidth()
                 .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 16.dp),
         ) {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = F3tchTextStyles.Wordmark,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Text(
-                text = "Everything on this device, one box",
-                style = F3tchTextStyles.ResultMeta,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            // The mark beside the wordmark, as in the brief. It is the one
+            // place in the app the icon appears at a size where its detail
+            // is legible, and it ties this screen to the launcher entry the
+            // user tapped to reach it.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            com.f3tch.core.designsystem.R.drawable.ic_f3tch_mark,
+                        ),
+                        contentDescription = null,
+                        tint = Color.Unspecified,
+                        modifier = Modifier.size(34.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = F3tchTextStyles.Wordmark,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Text(
+                        text = "Everything on this device, one box",
+                        style = F3tchTextStyles.ResultMeta,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
 
         F3tchSearchField(

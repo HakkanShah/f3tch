@@ -209,7 +209,7 @@ class ZeroStateProvider @Inject constructor(
             // live fact about whether Android has it bound right now, not a
             // dependency with a lifetime.
             val actions = quickActions.available(
-                canScreenshot = F3tchAccessibilityService.isBound,
+                canPerformGlobal = F3tchAccessibilityService.isBound,
             )
             if (actions.isNotEmpty()) {
                 add(

@@ -1,26 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The f3tch mark: a pair of brackets around a dot.
+  The f3tch mark: the letter f inside an orbit.
 
-  It says command palette, which is what f3tch is — a thing you summon over
-  whatever you are already doing, type into, and dismiss. The dot is the one
-  answer the brackets have closed around.
+  From the concept brief. The orbit does the work the lens could not: every
+  attempt at a magnifier beside the f read as a second letter - the mark
+  said "fa" at every size, whatever the ring's weight or position - because
+  a circle at x-height next to a letter is a letter. A ring *around* the
+  letterform cannot be misread that way, and it still says "sweep, find".
 
-  Four marks were rejected to get here, each for a collision that only showed
-  up at small sizes or in the wrong context: three narrowing bars and a ripple
-  both collapsed into the Wi-Fi icon, a knocked-out "f" read as a plus sign,
-  and a numeral 3 with its lower bowl closed into a lens read as the Om
-  symbol. A focus frame and a terminal prompt were drawn alongside this one
-  and lost to a QR-scanner collision and to looking developer-only.
+  Drawn flat rather than as the brief's lit 3D render: a bevelled, glowing
+  mark survives neither the 24dp status bar nor the launcher's monochrome
+  theming, both of which keep only the silhouette.
 
-  Geometric, symmetric about both axes, one stroke weight, no fills on the
-  brackets and no gradients anywhere. The symmetry matters because a launcher
-  may mask this to a circle, a squircle or a teardrop, and an asymmetric mark
-  sits wrong in at least one of them.
+  The orbit is deliberately much thinner than the letter. Where the two
+  cross, a hairline meeting a heavy stem reads as passing behind it, which
+  is what lets this work without knocking a hole in the orbit - and a
+  knockout would have to be filled with the background colour, which the
+  monochrome variant does not have.
 
-  Drawn on the 108x108 adaptive-icon grid. All ink including the stroke's own
-  half-width and its round caps stays inside the 66dp safe circle, so no mask
-  can clip it.
+  Predecessors: three narrowing bars and a ripple both collapsed into the
+  Wi-Fi icon when small, a knocked-out f read as a plus sign, a numeral 3
+  closed into a lens read as the Om symbol, and a pair of brackets was clean
+  but said nothing about the name.
+
+  108x108 adaptive-icon grid; all ink inside the safe circle.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
@@ -28,25 +31,29 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-22">
+        <path
+            android:pathData="M24,54 a30,13 0 1,0 60,0 a30,13 0 1,0 -60,0"
+            android:strokeColor="#E6B450"
+            android:strokeWidth="4"
+            android:fillColor="@android:color/transparent" />
+    </group>
+
+    <!-- The f: hook, stem, crossbar. One weight throughout. -->
     <path
-        android:pathData="M46,34 L36,34 L36,74 L46,74"
-        android:strokeColor="#E9A23B"
-        android:strokeWidth="8"
+        android:pathData="M66,28.1 A8,8 0 0 0 54,35 L54,80"
+        android:strokeColor="#E6B450"
+        android:strokeWidth="10"
         android:strokeLineCap="round"
-        android:strokeLineJoin="round"
         android:fillColor="@android:color/transparent" />
 
     <path
-        android:pathData="M62,34 L72,34 L72,74 L62,74"
-        android:strokeColor="#E9A23B"
-        android:strokeWidth="8"
+        android:pathData="M41,49 L67,49"
+        android:strokeColor="#E6B450"
+        android:strokeWidth="10"
         android:strokeLineCap="round"
-        android:strokeLineJoin="round"
         android:fillColor="@android:color/transparent" />
-
-    <!-- The resolved answer. Filled, not stroked: at 24dp a stroked ring of
-         this size fills in anyway and reads as a muddy blob. -->
-    <path
-        android:fillColor="#E9A23B"
-        android:pathData="M54,54 m-5.5,0 a5.5,5.5 0 1,0 11,0 a5.5,5.5 0 1,0 -11,0" />
 </vector>

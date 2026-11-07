@@ -19,7 +19,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import com.f3tch.sources.accessibility.F3tchAccessibilityService
-import com.f3tch.sources.actions.DeviceActions
 import com.f3tch.sources.actions.QuickActions
 
 /**
@@ -43,7 +42,6 @@ import com.f3tch.sources.actions.QuickActions
 @Singleton
 class ResultLauncher @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val deviceActions: DeviceActions,
 ) {
 
     /** @return true when something was launched. */
@@ -154,9 +152,36 @@ class ResultLauncher @Inject constructor(
      * it cannot collide with a real intent action.
      */
     private fun deviceAction(action: String): Boolean = when (action) {
-        QuickActions.ACTION_TORCH -> deviceActions.toggleTorch() != null
+        QuickActions.ACTION_PASTE_SEARCH -> pasteAndSearch()
         QuickActions.ACTION_SCREENSHOT -> F3tchAccessibilityService.takeScreenshot()
+        QuickActions.ACTION_RECENTS -> F3tchAccessibilityService.showRecents()
+        QuickActions.ACTION_LOCK -> F3tchAccessibilityService.lockScreen()
         else -> false
+    }
+
+    /**
+     * Searches the web for whatever is on the clipboard.
+     *
+     * Reading the clipboard is restricted to the focused window from Android
+     * 10, and from 12 the system shows the user a toast saying f3tch read it.
+     * Both are correct: this only runs on an explicit tap, and the user being
+     * told is the point rather than a problem. An empty or unreadable
+     * clipboard returns false so the caller does not dismiss the panel for
+     * nothing.
+     */
+    private fun pasteAndSearch(): Boolean {
+        val clipboard = context.getSystemService<android.content.ClipboardManager>()
+            ?: return false
+        val text = runCatching {
+            clipboard.primaryClip
+                ?.takeIf { it.itemCount > 0 }
+                ?.getItemAt(0)
+                ?.coerceToText(context)
+                ?.toString()
+                ?.trim()
+        }.getOrNull()
+        if (text.isNullOrBlank()) return false
+        return webSearch(text)
     }
 
     private fun systemAction(action: LaunchAction.SystemAction): Boolean {

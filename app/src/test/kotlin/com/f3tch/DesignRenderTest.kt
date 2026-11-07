@@ -48,6 +48,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import com.f3tch.ui.SourceCard
+import com.f3tch.ui.SourceGridRow
 
 /**
  * Renders the design to a PNG so it can be reviewed.
@@ -117,44 +119,38 @@ class DesignRenderTest {
                         )
                     }
                     SettingsSectionLabel("What f3tch indexes")
-                    SettingsGroup {
-                        SettingRow(
-                            title = "Apps", subtitle = "85 items indexed",
-                            icon = F3tchIcons.forSource(SourceId.INSTALLED_APPS),
-                            iconTint = F3tchIcons.tintFor(SourceId.INSTALLED_APPS),
-                            checked = true, onCheckedChange = {},
-                        )
-                        RowDivider()
-                        SettingRow(
-                            title = "Files on device", subtitle = "4,240 items indexed",
-                            icon = F3tchIcons.forSource(SourceId.DEVICE_FILES),
-                            iconTint = F3tchIcons.tintFor(SourceId.DEVICE_FILES),
-                            checked = true, onCheckedChange = {},
-                        )
-                        RowDivider()
-                        SettingRow(
-                            title = "Contacts", subtitle = "336 items indexed",
-                            icon = F3tchIcons.forSource(SourceId.CONTACTS),
-                            iconTint = F3tchIcons.tintFor(SourceId.CONTACTS),
-                            checked = true, onCheckedChange = {},
-                        )
-                        RowDivider()
-                        SettingRow(
-                            title = "Documents & folders",
-                            subtitle = "Add a folder \u2014 Android hides documents from apps otherwise",
-                            icon = F3tchIcons.forSource(SourceId.INDEXED_FOLDERS),
-                            iconTint = F3tchIcons.tintFor(SourceId.INDEXED_FOLDERS),
-                            onClick = {}, showChevron = true,
-                        )
-                        RowDivider()
-                        SettingRow(
-                            title = "Content inside apps",
-                            subtitle = "Needs accessibility access in Android settings",
-                            icon = F3tchIcons.forSource(SourceId.IN_APP_CONTENT),
-                            iconTint = F3tchIcons.tintFor(SourceId.IN_APP_CONTENT),
-                            onClick = {}, showChevron = true,
-                        )
+                    // The real grid components, not a stand-in: this fixture
+                    // existed as hand-built rows and therefore kept rendering
+                    // a screen the app no longer had.
+                    val cards = listOf(
+                        Triple("Apps", "85 items indexed", SourceId.INSTALLED_APPS),
+                        Triple("App shortcuts", "Needs f3tch as home app", SourceId.APP_SHORTCUTS),
+                        Triple("Files on device", "4,266 items indexed", SourceId.DEVICE_FILES),
+                        Triple("Documents & folders", "Indexing 1 folder", SourceId.INDEXED_FOLDERS),
+                        Triple("Contacts", "336 items indexed", SourceId.CONTACTS),
+                        Triple("Call history", "144 items indexed", SourceId.CALL_LOG),
+                        Triple("Content in apps", "On for 64 apps", SourceId.IN_APP_CONTENT),
+                        Triple("Settings & actions", "30 items indexed", SourceId.SYSTEM_ACTIONS),
+                    )
+                    cards.chunked(2).forEach { row ->
+                        SourceGridRow(modifier = Modifier.padding(bottom = 10.dp)) { cell ->
+                            row.forEach { (title, sub, id) ->
+                                val chevron = id == SourceId.INDEXED_FOLDERS ||
+                                    id == SourceId.IN_APP_CONTENT
+                                SourceCard(
+                                    title = title,
+                                    subtitle = sub,
+                                    icon = F3tchIcons.forSource(id),
+                                    iconTint = F3tchIcons.tintFor(id),
+                                    checked = if (chevron) null else true,
+                                    onCheckedChange = if (chevron) null else ({ _: Boolean -> }),
+                                    onClick = if (chevron) ({ }) else null,
+                                    modifier = cell,
+                                )
+                            }
+                        }
                     }
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(6.dp))
                     SettingsSectionLabel("Battery")
                     androidx.compose.foundation.layout.Row(
                         Modifier.padding(horizontal = 16.dp),
