@@ -1,0 +1,378 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const W=1080,H=1920;
+const c=document.getElementById('c'), x=c.getContext('2d');
+
+const INK='#050505', GOLD='#E6C88A', GOLD_D='#C9A463', WARM='#F7F1E6';
+const MUTE='rgba(247,241,230,0.46)';
+
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const eOut=t=>1-Math.pow(1-t,3);
+const eInOut=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const eBack=t=>{const c1=1.25,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2);};
+const seg=(t,a,b,e=eOut)=>e(clamp((t-a)/(b-a),0,1));
+
+function rr(X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);
+  x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();}
+
+/** A gold edge with a real outer glow, which is what the brief's panels have. */
+function glowEdge(X,Y,w,h,r,alpha,blur,width){
+  x.save();
+  x.shadowColor=`rgba(230,200,138,${0.55*alpha})`; x.shadowBlur=blur;
+  x.strokeStyle=`rgba(230,200,138,${0.85*alpha})`; x.lineWidth=width;
+  rr(X,Y,w,h,r); x.stroke();
+  // second pass, no shadow, so the line itself stays crisp
+  x.shadowBlur=0; x.strokeStyle=`rgba(242,219,170,${0.95*alpha})`; x.lineWidth=width*0.6;
+  rr(X,Y,w,h,r); x.stroke();
+  x.restore();
+}
+
+function text(s,cx,cy,size,color,weight=400,letter=0,align='center'){
+  x.save(); x.fillStyle=color; x.textBaseline='middle';
+  x.font=`${weight} ${size}px "Helvetica Neue",Helvetica,Arial,sans-serif`;
+  if(letter){
+    const ch=[...s], wd=ch.map(k=>x.measureText(k).width+letter);
+    const tot=wd.reduce((a,b)=>a+b,0)-letter;
+    let px = align==='center'?cx-tot/2 : align==='right'?cx-tot : cx;
+    x.textAlign='left'; ch.forEach((k,i)=>{x.fillText(k,px,cy);px+=wd[i];});
+  } else { x.textAlign=align; x.fillText(s,cx,cy); }
+  x.restore();
+}
+function bg(){
+  x.fillStyle=INK; x.fillRect(0,0,W,H);
+  const g=x.createRadialGradient(W/2,H*0.52,0,W/2,H*0.52,W*1.15);
+  g.addColorStop(0,'rgba(230,200,138,0.06)'); g.addColorStop(1,'rgba(0,0,0,0)');
+  x.fillStyle=g; x.fillRect(0,0,W,H);
+}
+function vignette(){
+  const g=x.createRadialGradient(W/2,H/2,H*0.26,W/2,H/2,H*0.62);
+  g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,0.78)');
+  x.fillStyle=g; x.fillRect(0,0,W,H);
+}
+
+// ---- the mark ------------------------------------------------------------
+function mark(cx,cy,s,alpha,p){
+  x.save(); x.translate(cx,cy); x.scale(s,s); x.translate(-54,-54);
+  x.lineCap='round'; x.lineJoin='round'; x.globalAlpha=alpha;
+  x.shadowColor='rgba(230,200,138,0.45)'; x.shadowBlur=26/s;
+  const oP=clamp(p/0.55,0,1);
+  if(oP>0){ x.save(); x.translate(54,54); x.rotate(-22*Math.PI/180); x.translate(-54,-54);
+    x.strokeStyle=GOLD_D; x.lineWidth=4; x.beginPath();
+    x.ellipse(54,54,30,13,0,-Math.PI/2,-Math.PI/2+oP*Math.PI*2); x.stroke(); x.restore(); }
+  const lP=clamp((p-0.45)/0.55,0,1);
+  if(lP>0){ x.save(); x.globalAlpha=alpha*lP;
+    x.strokeStyle=GOLD; x.lineWidth=10;
+    x.beginPath(); x.moveTo(66,28.1); x.arc(58,35.1,8,-Math.PI/2-0.12,Math.PI,true);
+    x.lineTo(54,80); x.stroke();
+    x.beginPath(); x.moveTo(41,49); x.lineTo(67,49); x.stroke(); x.restore(); }
+  x.restore();
+}
+function sheen(cx,cy,s,p){
+  if(p<=0||p>=1)return;
+  x.save(); x.beginPath(); x.rect(cx-s*48,cy-s*48,s*96,s*96); x.clip();
+  const bx=cx-s*72+p*s*150;
+  const g=x.createLinearGradient(bx-s*20,0,bx+s*20,0);
+  g.addColorStop(0,'rgba(255,255,255,0)');
+  g.addColorStop(.5,`rgba(255,250,235,${0.55*Math.sin(p*Math.PI)})`);
+  g.addColorStop(1,'rgba(255,255,255,0)');
+  x.globalCompositeOperation='overlay'; x.fillStyle=g;
+  x.fillRect(cx-s*48,cy-s*48,s*96,s*96); x.restore();
+}
+
+// ---- app icons, drawn simply but recognisably ----------------------------
+function iconTile(X,Y,s,draw,bgFill){
+  x.save(); rr(X,Y,s,s,s*0.26); x.clip();
+  x.fillStyle=bgFill||'#FFFFFF'; x.fillRect(X,Y,s,s);
+  draw(X,Y,s); x.restore();
+}
+const ICONS={
+  drive:(X,Y,s)=>{const m=s*0.17,w=s-2*m;
+    x.fillStyle='#2A84FC';x.beginPath();x.moveTo(X+m+w*0.33,Y+m);x.lineTo(X+m+w*0.67,Y+m);
+    x.lineTo(X+m+w*0.33,Y+m+w*0.66);x.lineTo(X+m,Y+m+w*0.66);x.closePath();x.fill();
+    x.fillStyle='#FFC107';x.beginPath();x.moveTo(X+m+w*0.67,Y+m);x.lineTo(X+m+w,Y+m+w*0.66);
+    x.lineTo(X+m+w*0.66,Y+m+w*0.66);x.closePath();x.fill();
+    x.fillStyle='#17A463';x.beginPath();x.moveTo(X+m,Y+m+w*0.70);x.lineTo(X+m+w,Y+m+w*0.70);
+    x.lineTo(X+m+w*0.83,Y+m+w);x.lineTo(X+m+w*0.17,Y+m+w);x.closePath();x.fill();},
+  pdf:(X,Y,s)=>{x.fillStyle='#E8503A';rr(X+s*0.17,Y+s*0.12,s*0.62,s*0.76,s*0.08);x.fill();
+    x.fillStyle='#fff';x.font=`700 ${s*0.22}px Helvetica,Arial`;x.textAlign='center';
+    x.textBaseline='middle';x.fillText('PDF',X+s*0.48,Y+s*0.56);},
+  chat:(X,Y,s)=>{x.fillStyle='#25D366';x.fillRect(X,Y,s,s);
+    x.fillStyle='#fff';x.beginPath();x.arc(X+s/2,Y+s*0.46,s*0.26,0,7);x.fill();
+    x.beginPath();x.moveTo(X+s*0.30,Y+s*0.66);x.lineTo(X+s*0.40,Y+s*0.80);
+    x.lineTo(X+s*0.46,Y+s*0.64);x.closePath();x.fill();
+    x.fillStyle='#25D366';x.beginPath();x.arc(X+s/2,Y+s*0.46,s*0.17,0,7);x.fill();},
+  photo:(X,Y,s)=>{const g=x.createLinearGradient(X,Y+s,X+s,Y);
+    g.addColorStop(0,'#F9CE34');g.addColorStop(.5,'#EE2A7B');g.addColorStop(1,'#6228D7');
+    x.fillStyle=g;x.fillRect(X,Y,s,s);
+    x.strokeStyle='#fff';x.lineWidth=s*0.075;rr(X+s*0.22,Y+s*0.22,s*0.56,s*0.56,s*0.17);x.stroke();
+    x.beginPath();x.arc(X+s/2,Y+s/2,s*0.16,0,7);x.stroke();},
+  gmail:(X,Y,s)=>{x.fillStyle='#fff';x.fillRect(X,Y,s,s);
+    const m=s*0.20,w=s-2*m,h=w*0.74,Y0=Y+(s-h)/2;
+    x.fillStyle='#EA4335';x.beginPath();x.moveTo(X+m,Y0+h);x.lineTo(X+m,Y0);
+    x.lineTo(X+m+w*0.5,Y0+h*0.52);x.lineTo(X+m+w,Y0);x.lineTo(X+m+w,Y0+h);
+    x.lineTo(X+m+w*0.80,Y0+h);x.lineTo(X+m+w*0.80,Y0+h*0.34);x.lineTo(X+m+w*0.5,Y0+h*0.80);
+    x.lineTo(X+m+w*0.20,Y0+h*0.34);x.lineTo(X+m+w*0.20,Y0+h);x.closePath();x.fill();},
+  folder:(X,Y,s)=>{x.fillStyle='#2E6FF2';x.fillRect(X,Y,s,s);
+    x.fillStyle='#fff';x.beginPath();x.moveTo(X+s*0.20,Y+s*0.34);x.lineTo(X+s*0.44,Y+s*0.34);
+    x.lineTo(X+s*0.50,Y+s*0.42);x.lineTo(X+s*0.80,Y+s*0.42);x.lineTo(X+s*0.80,Y+s*0.72);
+    x.lineTo(X+s*0.20,Y+s*0.72);x.closePath();x.fill();},
+};
+function monogram(X,Y,s,txt){
+  x.save(); x.beginPath(); x.arc(X+s/2,Y+s/2,s/2,0,7); x.clip();
+  x.fillStyle='#2A2A2D'; x.fillRect(X,Y,s,s);
+  x.fillStyle=WARM; x.font=`600 ${s*0.36}px Helvetica,Arial`;
+  x.textAlign='center'; x.textBaseline='middle'; x.fillText(txt,X+s/2,Y+s/2+1);
+  x.restore();
+}
+
+// ---- the real home screen, blurred, behind the overlay ------------------
+const DOCK=[['#4A4A52','Google'],['#1F8A4C','Play Store'],['#9AA0A6','ChatGPT'],
+            ['#3B5BDB','View balance'],['#5B4B8A','Tools']];
+function homeScreen(alpha){
+  if(alpha<=0) return;
+  x.save(); x.globalAlpha=alpha; x.filter='blur(22px)';
+  // date and weather, as on the device
+  x.fillStyle='rgba(235,232,228,0.72)';
+  x.font='300 56px Helvetica,Arial'; x.textAlign='center'; x.textBaseline='middle';
+  x.fillText('Sat, 7 Nov', W/2-120, 268);
+  x.fillStyle='#E8C24A'; x.beginPath(); x.arc(W/2+62,268,20,0,7); x.fill();
+  x.fillStyle='rgba(235,232,228,0.72)'; x.fillText('26°', W/2+170, 268);
+  // the launcher's own search pill, which f3tch is about to render redundant
+  x.fillStyle='rgba(255,255,255,0.10)'; rr(66,470,948,122,61); x.fill();
+  ['#4285F4','#EA4335','#FBBC05','#34A853'].forEach((col,i)=>{
+    x.fillStyle=col; x.beginPath(); x.arc(150+(i%2)*14,520+Math.floor(i/2)*14,22,0,7); x.fill();
+  });
+  x.fillStyle='rgba(255,255,255,0.35)';
+  [660,790,920].forEach(px=>{x.beginPath();x.arc(px,531,20,0,7);x.fill();});
+  // app row
+  DOCK.forEach((d,i)=>{
+    const cx=108+i*216;
+    x.fillStyle=d[0]; x.beginPath(); x.arc(cx,760,66,0,7); x.fill();
+    x.fillStyle='rgba(235,232,228,0.6)'; x.font='400 30px Helvetica,Arial';
+    x.textAlign='center'; x.fillText(d[1],cx,872);
+  });
+  x.filter='none'; x.restore(); x.globalAlpha=1;
+}
+
+// ---- scene 1: scatter ----------------------------------------------------
+const SCAT=[['Invoice-2026-04.pdf',.22,.14],['Priya Raman',.74,.10],['WhatsApp',.26,.80],
+ ['Wi-Fi settings',.76,.74],['Standup notes',.52,.06],['+44 7700 900412',.20,.26],
+ ['Gmail',.70,.86],['resume.pdf',.80,.22],['Screenshot_041.png',.30,.70],
+ ['Drive',.58,.90],['Call history',.42,.94],['Spotify',.84,.62],
+ ['rptStudent.pdf',.18,.62],['Suman Vodka',.66,.30]];
+function sScatter(t){
+  const inP=seg(t,0,1.1), out=seg(t,2.3,3.1,eInOut);
+  SCAT.forEach((s,i)=>{
+    const drift=Math.sin(t*0.7+i*1.7)*8;
+    const cx=s[1]*W, cy=s[2]*H+drift;
+    const ap=clamp((inP*SCAT.length-i*0.5)/1.4,0,1);
+    x.globalAlpha=ap*(1-out)*0.70;
+    text(s[0],cx+(W/2-cx)*out*0.9,cy+(H/2-cy)*out*0.9,34,WARM,300);
+  });
+  x.globalAlpha=1;
+  const hp=seg(t,0.45,1.5)*(1-seg(t,2.0,2.7));
+  x.globalAlpha=hp;
+  text('Everything you own',W/2,H*0.455,76,WARM,200);
+  text('is on this phone.',W/2,H*0.455+92,76,WARM,200);
+  x.globalAlpha=hp*0.6;
+  text('None of it is findable.',W/2,H*0.455+206,76,GOLD,200);
+  x.globalAlpha=1;
+}
+
+// ---- scene 2: reveal -----------------------------------------------------
+function sReveal(t){
+  const p=seg(t,3.0,4.6);
+  const s=(0.9+eBack(clamp((t-3.0)/1.3,0,1))*0.1)*5.6;
+  mark(W/2,H*0.44,s,clamp(p*1.4,0,1),clamp((t-3.0)/1.5,0,1));
+  sheen(W/2,H*0.44,s,clamp((t-4.1)/1.0,0,1));
+  const wp=seg(t,4.5,5.4)*(1-seg(t,5.7,6.1));
+  x.globalAlpha=wp; text('f3tch',W/2,H*0.655,118,WARM,600,3); x.globalAlpha=1;
+}
+
+// ---- scene 3: the overlay, drawn as the app actually renders it ----------
+const QUICK=[['Paste & se…','paste'],['Screenshot','shot'],['Recents','layers'],['Lock','lock']];
+const RECENT=[
+  ['Promotions','Gmail','1m ago','gmail'],
+  ['resume.pdf','','2m ago','pdf'],
+  ['Hakkan_Shah_Resume.pdf','','2m ago','pdf'],
+];
+const RESULTS=[
+  ['Invoice Ninja','App','just now','folder'],
+  ['Invoice-2026-04.pdf','Documents/Accounts','just now','pdf'],
+  ['Q1 invoices (shared)','Google Drive','2m ago','drive'],
+  ['Priya Raman','+44 7700 900412','19m ago','MONO:PR'],
+];
+
+/** Gold glyph on a gold-tinted plate, as the quick-action tiles render. */
+function quickGlyph(X,Y,s,kind){
+  x.save();
+  x.fillStyle='rgba(230,200,138,0.15)'; rr(X,Y,s,s,s*0.30); x.fill();
+  x.strokeStyle=GOLD; x.lineWidth=s*0.055; x.lineCap='round'; x.lineJoin='round';
+  const m=s*0.30, w=s-2*m;
+  if(kind==='paste'){
+    rr(X+m+w*0.20,Y+m,w*0.80,w*0.80,w*0.16); x.stroke();
+    rr(X+m,Y+m+w*0.20,w*0.80,w*0.80,w*0.16); x.stroke();
+  } else if(kind==='shot'){
+    rr(X+m+w*0.16,Y+m,w*0.68,w,w*0.16); x.stroke();
+    x.beginPath(); x.moveTo(X+m+w*0.34,Y+m+w*0.30); x.lineTo(X+m+w*0.34,Y+m+w*0.70); x.stroke();
+  } else if(kind==='layers'){
+    x.beginPath(); x.moveTo(X+s/2,Y+m); x.lineTo(X+m+w,Y+m+w*0.36);
+    x.lineTo(X+s/2,Y+m+w*0.72); x.lineTo(X+m,Y+m+w*0.36); x.closePath();
+    x.fillStyle=GOLD; x.fill();
+    x.beginPath(); x.moveTo(X+m,Y+m+w*0.68); x.lineTo(X+s/2,Y+m+w); x.lineTo(X+m+w,Y+m+w*0.68);
+    x.stroke();
+  } else {
+    rr(X+m,Y+m+w*0.36,w,w*0.64,w*0.14); x.stroke();
+    x.beginPath(); x.arc(X+s/2,Y+m+w*0.36,w*0.28,Math.PI,0); x.stroke();
+  }
+  x.restore();
+}
+function row(X,ry,wAvail,r,alpha,slide){
+  const S=84;
+  x.globalAlpha=alpha;
+  if(r[3].startsWith('MONO:')) monogram(X+slide,ry,S,r[3].slice(5));
+  else iconTile(X+slide,ry,S,ICONS[r[3]],'#FFFFFF');
+  const ty=r[1]?ry+30:ry+S/2;
+  text(r[0],X+116+slide,ty,38,WARM,600,0,'left');
+  if(r[1]) text(r[1],X+116+slide,ry+74,30,MUTE,400,0,'left');
+  text(r[2],X+wAvail,ry+S/2,30,'rgba(247,241,230,0.34)',400,0,'right');
+}
+function sOverlay(t){
+  const inP=seg(t,6.0,6.85), out=1-seg(t,10.6,11.25);
+  homeScreen(inP*out*0.9);
+
+  const PX=36, PW=W-72, PY=H*0.455+(1-inP)*80, PH_=H-PY-46;
+  x.save(); x.globalAlpha=inP*out;
+  x.save(); x.shadowColor='rgba(0,0,0,0.9)'; x.shadowBlur=80; x.shadowOffsetY=20;
+  x.fillStyle='rgba(9,9,10,0.90)'; rr(PX,PY,PW,PH_,48); x.fill(); x.restore();
+  glowEdge(PX,PY,PW,PH_,48,inP*out*0.85,26,2.0);
+
+  // search field
+  const FY=PY+30, FH=116;
+  glowEdge(PX+28,FY,PW-56,FH,FH/2,inP*out,22,2.2);
+  const q='invoice';
+  const typeP=clamp((t-7.55)/0.8,0,1);
+  const typed=q.slice(0,Math.floor(typeP*q.length));
+  x.font='400 42px Helvetica,Arial';
+  text(typed||'Search apps, files, people…',PX+150,FY+FH/2,42,typed?WARM:MUTE,400,0,'left');
+  if(typed.length<q.length&&Math.floor(t*6)%2===0){
+    x.fillStyle=GOLD;
+    x.fillRect(PX+148+(typed?x.measureText(typed).width+4:0),FY+FH/2-27,3,54);
+  }
+  x.save(); x.strokeStyle=GOLD; x.lineWidth=4.5; x.lineCap='round';
+  x.beginPath(); x.arc(PX+96,FY+FH/2-5,19,0,7); x.stroke();
+  x.beginPath(); x.moveTo(PX+110,FY+FH/2+9); x.lineTo(PX+122,FY+FH/2+21); x.stroke();
+  x.restore();
+
+  const LX=PX+52, RX=PX+PW-52;
+  // The zero state is on screen first and is replaced by results as the
+  // query lands: that is the actual journey, and it shows the quick actions.
+  const zero=1-seg(t,7.6,8.1), res=seg(t,8.25,8.7);
+
+  if(zero>0.01){
+    x.globalAlpha=inP*out*zero;
+    text('Quick actions',LX,FY+FH+54,34,GOLD,600,0,'left');
+    const slot=(PW-104)/4, S=104;
+    QUICK.forEach((qa,i)=>{
+      const cx=LX+slot*i+slot/2;
+      quickGlyph(cx-S/2,FY+FH+96,S,qa[1]);
+      text(qa[0],cx,FY+FH+96+S+34,29,MUTE,400);
+    });
+    text('Recent',LX,FY+FH+330,34,GOLD,600,0,'left');
+    let ry=FY+FH+374;
+    RECENT.forEach(r=>{ row(LX,ry,RX-LX,r,inP*out*zero,0); ry+=124; });
+  }
+  if(res>0.01){
+    x.globalAlpha=inP*out*res;
+    text('Results',LX,FY+FH+54,34,GOLD,600,0,'left');
+    let ry=FY+FH+100;
+    RESULTS.forEach((r,i)=>{
+      const rp=seg(t,8.3+i*0.14,8.85+i*0.14);
+      if(rp<=0) return;
+      row(LX,ry,RX-LX,r,inP*out*res*rp,(1-rp)*24);
+      ry+=124;
+    });
+  }
+  x.restore(); x.globalAlpha=1;
+
+  const cp=seg(t,6.25,6.95)*(1-seg(t,10.2,10.7));
+  x.globalAlpha=cp;
+  text('One box. Over anything.',W/2,H*0.085,60,WARM,200);
+  x.globalAlpha=1;
+}
+
+// ---- scene 4: sources ----------------------------------------------------
+const SRC=[['Apps','85 indexed'],['Files','4,266 indexed'],['Contacts','336 indexed'],
+ ['Call history','144 indexed'],['Google Drive','connected'],['Gmail','connected'],
+ ['In-app content','64 apps'],['Web','fallback']];
+function sSources(t){
+  const head=seg(t,11.2,11.9)*(1-seg(t,14.3,14.9));
+  x.globalAlpha=head; text('It looks everywhere',W/2,H*0.20,68,WARM,200);
+  text('at once.',W/2,H*0.20+86,68,WARM,200); x.globalAlpha=1;
+
+  const cw=440, ch=190, gap=28;
+  const sx=(W-(2*cw+gap))/2, sy=H*0.33;
+  SRC.forEach((s,i)=>{
+    const col=i%2, row=Math.floor(i/2);
+    const p=seg(t,11.6+i*0.13,12.2+i*0.13), o=1-seg(t,14.3,14.9);
+    if(p<=0) return;
+    const X=sx+col*(cw+gap), Y=sy+row*(ch+gap)+(1-p)*26;
+    x.save(); x.globalAlpha=p*o;
+    x.fillStyle='rgba(255,255,255,0.035)'; rr(X,Y,cw,ch,30); x.fill();
+    glowEdge(X,Y,cw,ch,30,p*o*0.45,16,1.6);
+    const tp=clamp((t-(11.9+i*0.13))/0.4,0,1);
+    if(tp>0){ x.save(); x.beginPath(); x.rect(X+38,Y+36,48*tp,60); x.clip();
+      x.strokeStyle=GOLD; x.lineWidth=5; x.lineCap='round'; x.lineJoin='round';
+      x.beginPath(); x.moveTo(X+44,Y+68); x.lineTo(X+57,Y+81); x.lineTo(X+81,Y+50);
+      x.stroke(); x.restore(); }
+    text(s[0],X+40,Y+126,40,WARM,500,0,'left');
+    text(s[1],X+40,Y+168,29,MUTE,400,0,'left');
+    x.restore();
+  });
+}
+
+// ---- scene 5: privacy ----------------------------------------------------
+function sPrivacy(t){
+  const o=1-seg(t,17.4,18.0);
+  ['Your data.','Your device.','Your search.'].forEach((l,i)=>{
+    const p=seg(t,15.0+i*0.42,15.9+i*0.42);
+    x.globalAlpha=p*o;
+    text(l,W/2,H*0.46+(i-1)*118,92,i===2?GOLD:WARM,200);
+  });
+  x.globalAlpha=seg(t,15.0,15.8)*o*0.52;
+  text('No analytics. No tracking.',W/2,H*0.74,36,MUTE,300);
+  text('Nothing leaves the phone.',W/2,H*0.74+52,36,MUTE,300);
+  x.globalAlpha=1;
+}
+
+// ---- scene 6: brand ------------------------------------------------------
+function sBrand(t){
+  const p=seg(t,18.0,18.9);
+  mark(W/2,H*0.40,4.4,p,1);
+  sheen(W/2,H*0.40,4.4,clamp((t-18.5)/0.9,0,1));
+  x.globalAlpha=seg(t,18.5,19.2);
+  text('f3tch',W/2,H*0.595,104,WARM,600,3);
+  x.globalAlpha=seg(t,18.9,19.6);
+  text('Everything on this device.',W/2,H*0.675,40,GOLD,300,1);
+  text('One search.',W/2,H*0.675+54,40,GOLD,300,1);
+  x.globalAlpha=1;
+}
+
+function render(t){
+  bg();
+  if(t<3.2) sScatter(t);
+  if(t>=2.9&&t<6.3) sReveal(t);
+  if(t>=6.0&&t<11.3) sOverlay(t);
+  if(t>=11.2&&t<15.0) sSources(t);
+  if(t>=15.0&&t<18.1) sPrivacy(t);
+  if(t>=18.0) sBrand(t);
+  vignette();
+  const f=Math.min(seg(t,0,0.5,eInOut),1-seg(t,19.5,20.0,eInOut));
+  if(f<1){x.fillStyle=`rgba(0,0,0,${1-f})`;x.fillRect(0,0,W,H);}
+}
+window.renderFrame=t=>{render(t);return c.toDataURL('image/jpeg',0.94);};
+render(0);
+</script></body></html>

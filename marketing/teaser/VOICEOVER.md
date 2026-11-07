@@ -1,4 +1,25 @@
-# f3tch teaser — voiceover
+# f3tch teaser
+
+Two cuts, both 20s:
+
+- `vertical.html` — **1080x1920**, composed for 9:16. This is the one for
+  Instagram and TikTok.
+- `scene.html` — 1920x1080, composed for 16:9.
+
+The vertical cut is not a crop of the landscape one. A letterboxed 16:9 film
+wastes half a phone screen on black bars, and the overlay — the shot the
+whole thing exists for — ends up too small to read. Everything is laid out
+again for the taller frame.
+
+## The overlay scene
+
+Drawn to match what the app actually renders, from a device screenshot: the
+real home screen blurred behind it, the gold-edged panel, the search pill,
+the Quick actions row, gold section labels, real app icons and right-aligned
+timestamps. It opens on the zero state, the query types in, and the results
+replace it — which is the actual journey rather than a montage of states.
+
+## Voiceover
 
 Recorded with ElevenLabs, voice **Daniel** (`onwK4e9ZLuTAKqWW03F9`), model
 `eleven_multilingual_v2`, stability 0.5, similarity 0.75, speaker boost on,
