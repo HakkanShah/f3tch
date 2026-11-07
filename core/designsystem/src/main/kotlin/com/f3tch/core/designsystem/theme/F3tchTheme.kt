@@ -16,11 +16,14 @@ import androidx.compose.ui.platform.LocalContext
 /**
  * f3tch's theme.
  *
- * Dynamic colour is on by default on API 31+. For a launcher surface that is
- * the right call on substance, not fashion: the overlay appears on top of the
- * user's own wallpaper and apps, and a palette derived from that wallpaper
- * belongs there in a way that any colour f3tch invents does not. The static
- * palette in [F3tchPalette] is the fallback, not the intent.
+ * Dynamic colour is **off** by default, which is a reversal. The argument for
+ * it — that a surface drawn over the user's wallpaper should borrow from it —
+ * is real but loses to the practical outcome: on a device with a blue-ish
+ * wallpaper every switch, chip and accent came out saturated blue and the app
+ * looked like a generic social client. Handing an app's entire visual
+ * identity to whatever photo the user set last week is not a design decision,
+ * it is the absence of one. [F3tchPalette] is now the intent; dynamic colour
+ * is available for anyone who prefers it.
  *
  * @param forceDark used by the overlay, which is always dark regardless of the
  *   system setting — it is drawn over arbitrary third-party content, and a
@@ -30,7 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 @Composable
 fun F3tchTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     forceDark: Boolean = false,
     content: @Composable () -> Unit,
 ) {

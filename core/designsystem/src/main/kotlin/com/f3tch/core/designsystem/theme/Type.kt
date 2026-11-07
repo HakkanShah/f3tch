@@ -49,8 +49,10 @@ object F3tchTextStyles {
     val SearchInput = TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Normal,
-        fontSize = 19.sp,
-        lineHeight = 24.sp,
+        // 16.5sp, not 19sp. At 19 the field read as an oversized empty slab
+        // and the placeholder competed with the page title for attention.
+        fontSize = 16.5.sp,
+        lineHeight = 21.sp,
         letterSpacing = (-0.1f).sp,
     )
 
@@ -60,6 +62,16 @@ object F3tchTextStyles {
         fontWeight = FontWeight.Medium,
         fontSize = 15.sp,
         lineHeight = 19.sp,
+        letterSpacing = (-0.1f).sp,
+    )
+
+    /** Settings row title. Slightly larger than a result title: a settings
+     *  list is read deliberately, a result list is scanned. */
+    val SettingTitle = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Medium,
+        fontSize = 15.5.sp,
+        lineHeight = 20.sp,
         letterSpacing = (-0.1f).sp,
     )
 

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.f3tch.core.common.concurrent.ApplicationScope
+import com.f3tch.core.common.crash.CrashReporter
 import com.f3tch.core.common.log.F3tchLog
 import com.f3tch.core.datastore.SettingsRepository
 import com.f3tch.sync.SyncScheduler
@@ -52,6 +53,9 @@ class F3tchApplication : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         F3tchLog.debugEnabled = BuildConfig.DEBUG
+        // Installed first, so a crash during the rest of startup is still
+        // captured. Costs one handler registration and no I/O.
+        CrashReporter.install(this)
 
         applicationScope.launch {
             runCatching {

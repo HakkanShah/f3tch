@@ -25,7 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.f3tch.core.designsystem.component.F3tchChip
-import com.f3tch.core.designsystem.glass.GlassElement
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import com.f3tch.core.designsystem.theme.F3tchRadius
 import com.f3tch.core.designsystem.theme.F3tchTextStyles
 import com.f3tch.core.model.GmailIndexDepth
@@ -50,12 +51,14 @@ fun AccountSection(
         ActivityResultContracts.StartActivityForResult(),
     ) { result -> viewModel.onAuthorizationResult(result.data) }
 
-    Box(modifier.padding(horizontal = 14.dp)) {
-        GlassElement(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(F3tchRadius.Row),
+    Box(modifier.padding(horizontal = 16.dp)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainer),
         ) {
-            Column(Modifier.padding(14.dp)) {
+            Column(Modifier.padding(16.dp)) {
                 Text("Google account", style = F3tchTextStyles.ResultTitle)
                 Text(
                     text = when {

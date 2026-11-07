@@ -16,6 +16,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +62,12 @@ fun F3tchSearchField(
     onValueChange: (TextFieldValue) -> Unit,
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
+    /**
+     * Clearing has to reset the caller's `TextFieldValue` as well as the
+     * query, so it is an explicit callback rather than something this
+     * composable fakes by emitting an empty change.
+     */
+    onClear: (() -> Unit)? = null,
     placeholder: String = "Search apps, files, people…",
     focusRequester: FocusRequester? = null,
     trailing: @Composable (() -> Unit)? = null,
@@ -131,6 +139,15 @@ fun F3tchSearchField(
                 }
             }
 
+            if (onClear != null && value.text.isNotEmpty()) {
+                Spacer(Modifier.width(6.dp))
+                F3tchIconButton(
+                    icon = Icons.Rounded.Close,
+                    contentDescription = "Clear search",
+                    onClick = onClear,
+                )
+            }
+
             if (trailing != null) {
                 Spacer(Modifier.width(6.dp))
                 CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) {
@@ -141,7 +158,7 @@ fun F3tchSearchField(
     }
 }
 
-private val FIELD_HEIGHT = 54.dp
+private val FIELD_HEIGHT = 50.dp
 
 /** Height the field occupies, so callers can size the panel without measuring. */
 val SearchFieldHeight = FIELD_HEIGHT

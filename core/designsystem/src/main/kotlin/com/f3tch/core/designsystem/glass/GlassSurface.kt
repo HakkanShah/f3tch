@@ -138,12 +138,15 @@ fun GlassElement(
     Box(
         modifier = modifier.drawWithCache {
             val outline = shape.createOutline(size, layoutDirection, this)
+            // A selected chip is marked by its border and its label, not by
+            // a tinted fill. At 0.16 the amber wash over a dark surface came
+            // out muddy brown; the border carries the state cleanly.
             val fill = if (selected) {
-                accent.copy(alpha = 0.16f)
+                accent.copy(alpha = 0.07f)
             } else {
                 onSurface.copy(alpha = style.elementAlpha)
             }
-            val border = if (selected) accent.copy(alpha = 0.42f) else Color.Transparent
+            val border = if (selected) accent.copy(alpha = 0.55f) else Color.Transparent
             val strokePx = 1f.coerceAtLeast(density * 0.75f)
             onDrawBehind {
                 drawOutline(outline, fill)

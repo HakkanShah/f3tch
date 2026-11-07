@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -94,15 +95,34 @@ class UnifiedSearch @Inject constructor(
             .distinctUntilChanged()
             .map(queryParser::parse)
             .flatMapLatest { query -> searchStaged(query) }
+            /*
+             * An error boundary, and not an optional one.
+             *
+             * This flow is consumed through `stateIn(scope)`. Without a
+             * `catch`, any throw anywhere in the pipeline — a corrupt index, a
+             * provider that changed behaviour, a parse failure on unusual
+             * input — cancels the collecting scope and, on a ViewModel or
+             * service scope, takes the process with it. A search box must
+             * degrade to "no results", never to a crash.
+             */
+            .catch { throwable ->
+                F3tchLog.e(TAG, "search pipeline failed; emitting empty results", throwable)
+                emit(SearchResults.empty())
+            }
             .flowOn(dispatcher)
 
     private fun searchStaged(query: SearchQuery): Flow<SearchResults> = channelFlow {
         if (query.isBlank) {
-            send(zeroState.load())
+            val zero = runCatching { zeroState.load() }
+                .onFailure { F3tchLog.w(TAG, "zero state failed", it) }
+                .getOrDefault(SearchResults.empty())
+            send(zero)
             return@channelFlow
         }
 
-        val current = settings.settings.first()
+        val current = runCatching { settings.settings.first() }
+            .onFailure { F3tchLog.w(TAG, "settings unavailable; using defaults", it) }
+            .getOrDefault(com.f3tch.core.datastore.F3tchSettings.Defaults)
         val accumulated = LinkedHashMap<String, SearchResult>(64)
 
         // --- Wave 1: instant, synchronous ------------------------------------

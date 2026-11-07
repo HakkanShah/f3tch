@@ -175,6 +175,17 @@ dependencies {
 
     testImplementation(libs.mockk)
     testImplementation(libs.turbine)
+    // Robolectric runs the real Android framework on the JVM, with the real
+    // Hilt graph. Without a device or KVM this is the only way to catch a
+    // startup crash before shipping it.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.junit)
+    // Renders Compose under Robolectric so the design can be looked at, not
+    // just compiled. Shipping a UI nobody has seen is how the first build
+    // went out with broken insets.
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.core)
 }

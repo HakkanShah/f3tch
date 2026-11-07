@@ -91,9 +91,16 @@ class CallLogSource @Inject constructor(
                 PROJECTION,
                 selection,
                 args,
-                "${CallLog.Calls.DATE} DESC LIMIT $MAX_ROWS",
+                // No `LIMIT` here. Android 11+ parses the sort order and
+                // rejects anything that is not a plain ORDER BY clause with
+                // "Invalid token LIMIT" — the row cap is applied by breaking
+                // out of the cursor below instead, which is free because a
+                // Cursor fills its window lazily.
+                "${CallLog.Calls.DATE} DESC",
             )?.use { c ->
+                var rowsRead = 0
                 while (c.moveToNext()) {
+                    if (rowsRead++ >= MAX_ROWS) break
                     val rawNumber = c.getStringOrNull(CallLog.Calls.NUMBER)
                         ?.takeIf { it.isNotBlank() } ?: continue
                     val key = identityKey(rawNumber) ?: continue

@@ -36,6 +36,11 @@ class OverlayTrampolineActivity : Activity() {
         }
         finish()
         // No transition: the point is that nothing visible happens here.
-        overridePendingTransition(0, 0)
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, 0)
+        } else {
+            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
+        }
     }
 }
