@@ -28,8 +28,25 @@ object Fuzzy {
     private const val SUBSEQUENCE_BASE = 0.35f
     private const val TYPO_BASE = 0.20f
 
-    /** Bounded edit distance; above this a typo is treated as a different word. */
-    private const val MAX_EDIT_DISTANCE = 2
+    /**
+     * Edits allowed before a typo is treated as a different word, scaled to
+     * the query's length.
+     *
+     * A flat allowance of 2 was wrong, and visibly so: on a four-letter query
+     * it let half the word differ, so "reel" matched "meet", "keep" and
+     * "rail" and the app list filled with things the user plainly had not
+     * asked for. Two edits only start meaning "typo" rather than "different
+     * word" once there are enough characters left over to still identify the
+     * target.
+     */
+    private fun maxEditsFor(queryLength: Int): Int = when {
+        queryLength < TYPO_MIN_LENGTH -> 0
+        queryLength < 7 -> 1
+        else -> 2
+    }
+
+    /** Below this a query is too short for any edit to be distinguishable. */
+    private const val TYPO_MIN_LENGTH = 4
 
     /**
      * Scores [query] against [target] in `[0, 1]`, 0 meaning no match.
@@ -74,15 +91,14 @@ object Fuzzy {
             return band(SUBSEQUENCE_BASE, quality)
         }
 
-        // Typos are only worth considering for inputs long enough that an edit
-        // is more likely than a genuinely different word.
-        if (query.length >= 4) {
+        val maxEdits = maxEditsFor(query.length)
+        if (maxEdits > 0) {
             val best = min(
-                boundedEditDistance(query, target, MAX_EDIT_DISTANCE),
-                words.minOfOrNull { boundedEditDistance(query, it, MAX_EDIT_DISTANCE) } ?: Int.MAX_VALUE,
+                boundedEditDistance(query, target, maxEdits),
+                words.minOfOrNull { boundedEditDistance(query, it, maxEdits) } ?: Int.MAX_VALUE,
             )
-            if (best <= MAX_EDIT_DISTANCE) {
-                val quality = 1f - (best.toFloat() / (MAX_EDIT_DISTANCE + 1).toFloat())
+            if (best <= maxEdits) {
+                val quality = 1f - (best.toFloat() / (maxEdits + 1).toFloat())
                 return band(TYPO_BASE, quality)
             }
         }
@@ -125,6 +141,12 @@ object Fuzzy {
      * Returns a 0..1 quality if [query]'s characters appear in order in
      * [target], else null. Quality rewards matches that are contiguous and
      * start early, which is what makes subsequence hits feel non-random.
+     *
+     * The match must begin at a word boundary. People abbreviate from the
+     * front of words — "gcal", "wapp" — and never from the middle, so a
+     * subsequence starting mid-word is coincidence rather than intent:
+     * without this, "reel" matched "sc**ree**n **l**ock" and the result list
+     * filled with words that merely happened to share some letters.
      */
     internal fun subsequenceQuality(query: String, target: String): Float? {
         var qi = 0
@@ -134,7 +156,10 @@ object Fuzzy {
         for (ti in target.indices) {
             if (qi >= query.length) break
             if (target[ti] == query[qi]) {
-                if (firstMatch < 0) firstMatch = ti
+                if (firstMatch < 0) {
+                    if (ti != 0 && target[ti - 1] != ' ') continue
+                    firstMatch = ti
+                }
                 if (lastIndex >= 0 && ti != lastIndex + 1) gaps++
                 lastIndex = ti
                 qi++

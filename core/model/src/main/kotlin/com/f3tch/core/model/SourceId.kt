@@ -15,6 +15,16 @@ enum class SourceId(
     val requiresNetwork: Boolean,
     /** True when the source handles personal content needing explicit consent. */
     val sensitive: Boolean,
+    /**
+     * True when this source's documents carry real body text worth quoting.
+     *
+     * Only these may show an index snippet. Everything else gets its own
+     * subtitle instead, because AppSearch snippets whichever property matched
+     * — and for a file that property is the normalised keyword list, so a
+     * search for "reel" subtitled the result "reelaudio 10070" rather than
+     * telling the user which folder it was in.
+     */
+    val hasBodyText: Boolean = false,
 ) {
     INSTALLED_APPS("apps", "Apps", ResultCategory.APPS, requiresNetwork = false, sensitive = false),
     APP_SHORTCUTS("shortcuts", "App shortcuts", ResultCategory.APPS, requiresNetwork = false, sensitive = false),
@@ -37,10 +47,10 @@ enum class SourceId(
     INDEXED_FOLDERS("folders", "Chosen folders", ResultCategory.FILES, requiresNetwork = false, sensitive = true),
     CONTACTS("contacts", "Contacts", ResultCategory.PEOPLE, requiresNetwork = false, sensitive = true),
     CALL_LOG("calls", "Call history", ResultCategory.PEOPLE, requiresNetwork = false, sensitive = true),
-    IN_APP_CONTENT("inapp", "In-app content", ResultCategory.IN_APP, requiresNetwork = false, sensitive = true),
+    IN_APP_CONTENT("inapp", "In-app content", ResultCategory.IN_APP, requiresNetwork = false, sensitive = true, hasBodyText = true),
     SYSTEM_ACTIONS("actions", "Settings & actions", ResultCategory.ACTIONS, requiresNetwork = false, sensitive = false),
-    GOOGLE_DRIVE("drive", "Google Drive", ResultCategory.CLOUD, requiresNetwork = true, sensitive = true),
-    GMAIL("gmail", "Gmail", ResultCategory.CLOUD, requiresNetwork = true, sensitive = true),
+    GOOGLE_DRIVE("drive", "Google Drive", ResultCategory.CLOUD, requiresNetwork = true, sensitive = true, hasBodyText = true),
+    GMAIL("gmail", "Gmail", ResultCategory.CLOUD, requiresNetwork = true, sensitive = true, hasBodyText = true),
     WEB("web", "Web", ResultCategory.WEB, requiresNetwork = true, sensitive = false),
     ;
 

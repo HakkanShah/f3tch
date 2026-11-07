@@ -210,7 +210,14 @@ private fun ResultRowBinding(result: SearchResult) {
 
     F3tchResultRow(
         title = result.title,
-        subtitle = result.snippet ?: result.subtitle,
+        // Only sources with real body text may quote a snippet; for the
+        // rest AppSearch snippets whichever property matched, which is the
+        // normalised keyword list and reads as nonsense.
+        subtitle = if (result.sourceId.hasBodyText) {
+            result.snippet ?: result.subtitle
+        } else {
+            result.subtitle
+        },
         fallbackIcon = when (val icon = result.icon) {
             is IconRef.Builtin -> F3tchIcons.forName(icon.name)
             else -> F3tchIcons.forCategory(result.category)

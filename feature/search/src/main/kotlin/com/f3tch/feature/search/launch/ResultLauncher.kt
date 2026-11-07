@@ -18,6 +18,9 @@ import com.f3tch.core.model.LaunchAction
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.f3tch.sources.accessibility.F3tchAccessibilityService
+import com.f3tch.sources.actions.DeviceActions
+import com.f3tch.sources.actions.QuickActions
 
 /**
  * Turns a [LaunchAction] into something that actually happens.
@@ -40,6 +43,7 @@ import javax.inject.Singleton
 @Singleton
 class ResultLauncher @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val deviceActions: DeviceActions,
 ) {
 
     /** @return true when something was launched. */
@@ -50,7 +54,12 @@ class ResultLauncher @Inject constructor(
         is LaunchAction.ViewContact -> viewContact(action.lookupUri)
         is LaunchAction.Dial -> dial(action.number)
         is LaunchAction.OpenUrl -> openUrl(action.url)
-        is LaunchAction.SystemAction -> systemAction(action)
+        is LaunchAction.SystemAction ->
+            if (action.action.startsWith(QuickActions.PREFIX)) {
+                deviceAction(action.action)
+            } else {
+                systemAction(action)
+            }
         is LaunchAction.WebSearch -> webSearch(action.query)
         is LaunchAction.ReopenInApp -> reopenInApp(action)
         is LaunchAction.CopyText -> copy(action.text)
@@ -135,6 +144,19 @@ class ResultLauncher @Inject constructor(
         }.getOrElse {
             start(Intent(Intent.ACTION_VIEW, uri))
         }
+    }
+
+    /**
+     * Performs a device action rather than opening a Settings screen.
+     *
+     * [LaunchAction.SystemAction] otherwise carries a `Settings.ACTION_*`
+     * intent name. The namespaced prefix is what distinguishes the two, and
+     * it cannot collide with a real intent action.
+     */
+    private fun deviceAction(action: String): Boolean = when (action) {
+        QuickActions.ACTION_TORCH -> deviceActions.toggleTorch() != null
+        QuickActions.ACTION_SCREENSHOT -> F3tchAccessibilityService.takeScreenshot()
+        else -> false
     }
 
     private fun systemAction(action: LaunchAction.SystemAction): Boolean {

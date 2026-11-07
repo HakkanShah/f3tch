@@ -63,8 +63,8 @@ internal class ScreenTextExtractor {
             // Invisible nodes are off-screen list recycling or collapsed UI.
             if (!node.isVisibleToUser) continue
 
-            val candidate = node.text?.toString()
-                ?: node.contentDescription?.toString()
+            val candidate = node.text?.toString()?.takeIf { it.isNotBlank() }
+                ?: node.contentDescription?.toString()?.takeIf { usableDescription(node, it) }
 
             if (!candidate.isNullOrBlank()) {
                 if (ContentRedactor.isIndexable(candidate, fromEditableField = false, isPasswordField = false)) {
@@ -86,7 +86,93 @@ internal class ScreenTextExtractor {
         return Extraction(lines.toList(), visited, redacted)
     }
 
+    /**
+     * Whether a node's content description is content rather than chrome.
+     *
+     * `contentDescription` is how Android labels controls for screen readers,
+     * so on a toolbar it reads "Navigate up", "More options", "Search and
+     * explore". Indexing that produced a recents list full of button names —
+     * "List view" from a file manager, "Navigate up" from Settings — which is
+     * worse than useless: it buries the documents and messages the list is
+     * for, and it tells the user f3tch has been reading their screen without
+     * having anything to show for it.
+     *
+     * A description is only taken from a node that is not itself a control.
+     * Where a node has real [AccessibilityNodeInfo.getText] that is preferred
+     * outright, and this is never consulted.
+     */
+    private fun usableDescription(node: AccessibilityNodeInfo, description: String): Boolean {
+        if (description.isBlank()) return false
+
+        // A description on something the user can act on is that action's
+        // name, not the screen's content.
+        if (node.isClickable || node.isLongClickable || node.isCheckable || node.isEditable) {
+            return false
+        }
+
+        val className = node.className?.toString().orEmpty()
+        if (CONTROL_CLASSES.any { className.endsWith(it) }) return false
+
+        // Backstop for the handful of labels that are chrome on every app,
+        // whatever class the framework reports for them.
+        if (description.trim().lowercase() in UBIQUITOUS_CHROME) return false
+
+        return true
+    }
+
     private companion object {
+        /**
+         * Widget classes whose description is a label for an action. Matched
+         * on suffix, because apps subclass all of these.
+         */
+        val CONTROL_CLASSES = listOf(
+            "Button",
+            "ImageButton",
+            "ImageView",
+            "CheckBox",
+            "RadioButton",
+            "Switch",
+            "CompoundButton",
+            "Spinner",
+            "SeekBar",
+            "TabWidget",
+            "Chip",
+        )
+
+        /** Lower-cased. Seen on nearly every app's toolbar and nav bar. */
+        val UBIQUITOUS_CHROME = setOf(
+            "navigate up",
+            "more options",
+            "back",
+            "close",
+            "open navigation drawer",
+            "close navigation drawer",
+            "menu",
+            "search",
+            "settings",
+            "home",
+            "refresh",
+            "share",
+            "delete",
+            "edit",
+            "add",
+            "done",
+            "cancel",
+            "list view",
+            "grid view",
+            "sort",
+            "filter",
+            "select all",
+            "overflow",
+            "collapse",
+            "expand",
+            "play",
+            "pause",
+            "next",
+            "previous",
+            "scroll to top",
+        )
+
         /**
          * Caps chosen so a worst-case traversal stays well inside a frame on a
          * mid-range device. The accessibility pipeline is shared with the

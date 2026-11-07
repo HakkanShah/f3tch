@@ -49,6 +49,23 @@ data class SearchResult(
 ) {
     /** Identity for de-duplication across sources (same file in Drive + on disk). */
     val dedupeKey: String
+        get() {
+            // A file reached two ways is still one file. MediaStore hands out
+            // content://media/... and the Storage Access Framework hands out
+            // content://com.android.externalstorage.documents/..., so the same
+            // audio file indexed by both sources produced two identical rows
+            // one above the other. Nothing in either URI reveals that they
+            // are the same object, so identity falls back to what the user
+            // can see: the name, plus the modification time to second
+            // granularity, which separates two genuinely different files that
+            // happen to share a name.
+            if (category == ResultCategory.FILES) {
+                return "file:${title.lowercase()}:${timestamp / 1000L}"
+            }
+            return launchKey
+        }
+
+    private val launchKey: String
         get() = when (val l = launch) {
             is LaunchAction.LaunchApp -> "app:${l.packageName}"
             is LaunchAction.LaunchShortcut -> "shortcut:${l.packageName}/${l.shortcutId}"

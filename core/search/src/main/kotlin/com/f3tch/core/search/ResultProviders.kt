@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.f3tch.sources.actions.QuickActions
+import com.f3tch.sources.accessibility.F3tchAccessibilityService
 
 /**
  * Wave 1 of the pipeline: results available without any I/O.
@@ -145,6 +147,7 @@ class ZeroStateProvider @Inject constructor(
     private val index: AppSearchIndex,
     private val queryEngine: QueryEngine,
     private val merger: ResultMerger,
+    private val quickActions: QuickActions,
     private val time: TimeSource,
 ) {
 
@@ -199,6 +202,25 @@ class ZeroStateProvider @Inject constructor(
             .take(RECENT_LIMIT)
 
         val sections = buildList {
+            // Actions first: they are fixed, so they are the one row whose
+            // position never moves, which is what makes them hittable
+            // without reading.
+            // Read straight off the service rather than injected: it is a
+            // live fact about whether Android has it bound right now, not a
+            // dependency with a lifetime.
+            val actions = quickActions.available(
+                canScreenshot = F3tchAccessibilityService.isBound,
+            )
+            if (actions.isNotEmpty()) {
+                add(
+                    ResultSection(
+                        category = ResultCategory.ACTIONS,
+                        results = actions.toImmutableList(),
+                        label = "Quick actions",
+                        layout = SectionLayout.TILES,
+                    ),
+                )
+            }
             if (mostUsed.size >= MIN_TILES) {
                 add(
                     ResultSection(
@@ -254,13 +276,20 @@ class ZeroStateProvider @Inject constructor(
         const val TILE_LIMIT = 5
 
         /**
-         * Below this the row looks like a mistake rather than a shortcut, and
-         * the same apps are in the Recent list underneath anyway.
+         * Two, not three. Three meant a brand-new install showed no tile row
+         * at all for days, because the row is built from opens recorded by
+         * f3tch itself and there is no history on day one.
          */
-        const val MIN_TILES = 3
+        const val MIN_TILES = 2
 
-        /** One accidental tap should not earn a permanent tile. */
-        const val MIN_OPENS = 3
+        /**
+         * One, not three. Same reason: requiring three opens of the same app
+         * before it could earn a tile left the most-used row empty for a
+         * week. A single open is weak evidence, but the row is ranked, so
+         * weak evidence simply sorts last rather than showing something
+         * wrong.
+         */
+        const val MIN_OPENS = 1
 
         const val LOOKUP_PAGE = 120
     }

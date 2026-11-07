@@ -3,6 +3,7 @@ package com.f3tch.sources.accessibility
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.KeyguardManager
+import android.os.Build
 import android.os.PowerManager
 import android.view.accessibility.AccessibilityEvent
 import androidx.core.content.getSystemService
@@ -86,6 +87,7 @@ class F3tchAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        bound = this
         powerManager = getSystemService()
         keyguardManager = getSystemService()
 
@@ -215,6 +217,7 @@ class F3tchAccessibilityService : AccessibilityService() {
     }
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
+        bound = null
         F3tchLog.i(TAG, "accessibility service unbound")
         scope.cancel()
         return super.onUnbind(intent)
@@ -225,7 +228,28 @@ class F3tchAccessibilityService : AccessibilityService() {
         super.onDestroy()
     }
 
-    private companion object {
+    companion object {
+        /**
+         * Handle to the bound service, for the quick-action tile.
+         *
+         * `performGlobalAction` is a method on the running service and simply
+         * does not exist otherwise, and the UI layer holds no reference to
+         * it. Cleared on unbind so a tile cannot call into a service Android
+         * has already torn down.
+         */
+        @Volatile
+        private var bound: F3tchAccessibilityService? = null
+
+        val isBound: Boolean get() = bound != null
+
+        fun takeScreenshot(): Boolean {
+            val service = bound ?: return false
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
+            return runCatching {
+                service.performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT)
+            }.getOrDefault(false)
+        }
+
         const val TAG = "F3tchA11y"
 
         /**
