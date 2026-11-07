@@ -50,4 +50,26 @@ data class ResultSection(
     val results: ImmutableList<SearchResult>,
     /** True when results were dropped by the category cap. */
     val truncated: Boolean = false,
+    /**
+     * Overrides the category's own name. Used by the zero state, whose groups
+     * are "Most used" and "Recent" rather than "Apps" and "Files" — they are
+     * cut by how the user reached for something, not by what it is.
+     */
+    val label: String? = null,
+    val layout: SectionLayout = SectionLayout.LIST,
 )
+
+/** How a section's results are laid out. */
+enum class SectionLayout {
+    /** Full-width rows. Every section while searching. */
+    LIST,
+
+    /**
+     * A single row of icon tiles.
+     *
+     * Only for short, fixed sets the user hits from memory. A tile carries an
+     * icon and a one-word label and nothing else, so it is useless for a
+     * result you have to read — which is why search results never use it.
+     */
+    TILES,
+}

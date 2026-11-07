@@ -121,6 +121,15 @@ object F3tchTextStyles {
         letterSpacing = 1.1.sp,
     )
 
+    /** Under a 44dp tile, so it must stay narrow enough not to force a reflow. */
+    val TileLabel = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
+        letterSpacing = 0.sp,
+    )
+
     val Monogram = TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.SemiBold,

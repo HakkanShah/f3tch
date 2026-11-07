@@ -37,6 +37,7 @@ import com.f3tch.core.model.SearchResult
 import com.f3tch.core.model.SourceId
 import com.f3tch.core.search.ResultSection
 import com.f3tch.core.search.SearchResults
+import com.f3tch.core.search.SectionLayout
 import com.f3tch.feature.search.SearchPanel
 import com.f3tch.ui.SettingsSectionLabel
 import kotlinx.collections.immutable.persistentListOf
@@ -218,6 +219,91 @@ class DesignRenderTest {
             }
         }
         capture("overlay-dark.png")
+    }
+
+    @Test
+    fun `render the overlay zero state`() {
+        compose.setContent {
+            Box(Modifier.fillMaxSize().background(Color(0xFF2A2622))) {
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
+                    OverlayPanel(
+                        queryText = "",
+                        results = sampleZeroState(),
+                        blurActive = true,
+                        iconLoader = null,
+                        onQueryChange = {},
+                        onResultClick = {},
+                        onSubmit = {},
+                    )
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
+        }
+        capture("overlay-zerostate.png")
+    }
+
+    /**
+     * What the panel shows before anything is typed: a fixed tile row the user
+     * hits from memory, then what they touched last, each row saying when.
+     */
+    private fun sampleZeroState(): SearchResults {
+        fun item(
+            id: String,
+            title: String,
+            subtitle: String?,
+            category: ResultCategory,
+            source: SourceId,
+            icon: IconRef,
+            reason: String? = null,
+        ) = SearchResult(
+            id = id,
+            sourceId = source,
+            category = category,
+            title = title,
+            subtitle = subtitle,
+            icon = icon,
+            launch = LaunchAction.CopyText(id),
+            reason = reason,
+        )
+
+        return SearchResults(
+            query = SearchQuery.Empty,
+            sections = persistentListOf(
+                ResultSection(
+                    category = ResultCategory.APPS,
+                    results = persistentListOf(
+                        item("t1", "WhatsApp", null, ResultCategory.APPS,
+                            SourceId.INSTALLED_APPS, IconRef.Builtin("app")),
+                        item("t2", "Gmail", null, ResultCategory.APPS,
+                            SourceId.INSTALLED_APPS, IconRef.Builtin("app")),
+                        item("t3", "Camera", null, ResultCategory.APPS,
+                            SourceId.INSTALLED_APPS, IconRef.Builtin("app")),
+                        item("t4", "Maps", null, ResultCategory.APPS,
+                            SourceId.INSTALLED_APPS, IconRef.Builtin("app")),
+                        item("t5", "Spotify", null, ResultCategory.APPS,
+                            SourceId.INSTALLED_APPS, IconRef.Builtin("app")),
+                    ),
+                    label = "Most used",
+                    layout = SectionLayout.TILES,
+                ),
+                ResultSection(
+                    category = ResultCategory.APPS,
+                    results = persistentListOf(
+                        item("r1", "Invoice-2026-04.pdf", "Documents/Accounts",
+                            ResultCategory.FILES, SourceId.DEVICE_FILES,
+                            IconRef.Builtin("file_pdf"), reason = "2h ago"),
+                        item("r2", "Priya Raman", "+44 7700 900412", ResultCategory.PEOPLE,
+                            SourceId.CONTACTS, IconRef.Monogram("PR"), reason = "Yesterday"),
+                        item("r3", "Standup notes", "Drive", ResultCategory.CLOUD,
+                            SourceId.GOOGLE_DRIVE, IconRef.Builtin("cloud"), reason = "3d ago"),
+                    ),
+                    label = "Recent",
+                ),
+            ),
+            phase = SearchPhase.LOCAL_INDEX,
+            settling = false,
+            totalCount = 8,
+        )
     }
 
     private fun sampleResults(): SearchResults {

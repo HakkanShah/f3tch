@@ -30,6 +30,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.f3tch.core.designsystem.component.F3tchIconTileItem
+import com.f3tch.core.designsystem.component.F3tchIconTileRow
 import com.f3tch.core.designsystem.component.F3tchResultRow
 import com.f3tch.core.designsystem.component.F3tchSectionHeader
 import com.f3tch.core.designsystem.icon.AppIconLoader
@@ -40,6 +42,7 @@ import com.f3tch.core.designsystem.theme.F3tchTextStyles
 import com.f3tch.core.model.IconRef
 import com.f3tch.core.model.ResultCategory
 import com.f3tch.core.model.SearchResult
+import com.f3tch.core.search.SectionLayout
 import com.f3tch.core.search.SearchResults
 
 /**
@@ -155,15 +158,19 @@ private fun LazyListScope.panelSections(sections: List<PanelSection>, grouped: B
                     trailingLabel = section.trailing,
                     tint = F3tchIcons.tintFor(section.category),
                 )
-                if (grouped) {
-                    SectionCard {
+                when {
+                    section.layout == SectionLayout.TILES -> F3tchIconTileRow {
+                        section.results.forEach { TileBinding(it) }
+                    }
+
+                    grouped -> SectionCard {
                         section.results.forEach { ResultRowBinding(it) }
                     }
-                } else {
+
                     // No extra inset here. The row already carries the inset
                     // the section header uses; adding to it put every icon 4dp
                     // right of the label naming it.
-                    Column {
+                    else -> Column {
                         section.results.forEach { ResultRowBinding(it) }
                     }
                 }
@@ -212,8 +219,44 @@ private fun ResultRowBinding(result: SearchResult) {
         iconBitmap = bitmap,
         monogram = (result.icon as? IconRef.Monogram)?.text,
         onClick = { handler(result) },
+        trailing = result.reason?.let { reason ->
+            {
+                Text(
+                    text = reason,
+                    style = F3tchTextStyles.ResultMeta,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = REASON_ALPHA),
+                    maxLines = 1,
+                )
+            }
+        },
     )
 }
+
+/** Bridges a [SearchResult] to a "Most used" tile. */
+@Composable
+private fun TileBinding(result: SearchResult) {
+    val handler = LocalResultHandlers.current
+    val loader = LocalIconLoader.current
+    val bitmap by rememberIconBitmap(result.icon, loader)
+
+    F3tchIconTileItem(
+        label = result.title,
+        iconBitmap = bitmap,
+        fallbackIcon = when (val icon = result.icon) {
+            is IconRef.Builtin -> F3tchIcons.forName(icon.name)
+            else -> F3tchIcons.forCategory(result.category)
+        },
+        fallbackTint = F3tchIcons.tintFor(result.category),
+        onClick = { handler(result) },
+    )
+}
+
+/**
+ * The reason sits well behind the title it annotates. At full strength it
+ * competed with the result for attention, which is backwards: it is there to
+ * be glanced at only when the user wonders why a row is on screen.
+ */
+private const val REASON_ALPHA = 0.55f
 
 @Composable
 private fun EmptyState(message: String) {
@@ -239,6 +282,7 @@ private data class PanelSection(
     val label: String,
     val trailing: String?,
     val category: ResultCategory,
+    val layout: SectionLayout,
     val results: List<SearchResult>,
 )
 
@@ -248,15 +292,16 @@ private fun SearchResults.toRows(): List<PanelSection> =
             null
         } else {
             PanelSection(
-                label = section.category.displayName,
+                // The zero state names its own groups ("Most used", "Recent");
+                // everything else is named by its category.
+                label = section.label ?: section.category.displayName,
                 // The count earns its place when there is more than one row;
                 // "Apps 1" above a single app is just a number to read past.
-                trailing = when {
-                    section.truncated -> "more"
-                    section.results.size > 1 -> section.results.size.toString()
-                    else -> null
-                },
+                // Only when rows were dropped. A count above rows the user
+                // can already see and count is a number to read past.
+                trailing = if (section.truncated) "more" else null,
                 category = section.category,
+                layout = section.layout,
                 results = section.results,
             )
         }

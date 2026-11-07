@@ -56,6 +56,30 @@ interface InteractionDao {
     suspend fun topByFrecency(nowMillis: Long, limit: Int): List<InteractionEntity>
 
     /**
+     * Pure frequency, for the "Most used" tiles.
+     *
+     * Deliberately *not* frecency. The tile row is meant to be muscle memory:
+     * the same handful of apps in the same places every time the overlay
+     * opens. Decaying by recency would reshuffle it through the day and turn a
+     * row you can hit without looking into one you have to read.
+     *
+     * A floor on openCount keeps a single accidental tap out of the row.
+     */
+    @Query(
+        """
+        SELECT * FROM interaction
+        WHERE openCount >= :minOpens
+        ORDER BY openCount DESC, lastOpenedAtMillis DESC
+        LIMIT :limit
+        """,
+    )
+    suspend fun topByOpenCount(minOpens: Int, limit: Int): List<InteractionEntity>
+
+    /** Straight recency, for "Recent". Frecency would bury this morning's one-off. */
+    @Query("SELECT * FROM interaction ORDER BY lastOpenedAtMillis DESC LIMIT :limit")
+    suspend fun mostRecent(limit: Int): List<InteractionEntity>
+
+    /**
      * Records an open. Written as an upsert-then-increment pair inside one
      * transaction so two quick taps cannot lose a count to a read-modify-write
      * race.

@@ -1,12 +1,14 @@
 package com.f3tch.core.search
 
 import com.f3tch.core.common.log.F3tchLog
+import com.f3tch.core.common.time.RelativeTime
 import com.f3tch.core.common.time.TimeSource
 import com.f3tch.core.database.dao.InteractionDao
 import com.f3tch.core.datastore.F3tchSettings
 import com.f3tch.core.datastore.SettingsRepository
 import com.f3tch.core.index.AppSearchIndex
 import com.f3tch.core.index.QueryEngine
+import com.f3tch.core.model.ResultCategory
 import com.f3tch.core.model.SearchPhase
 import com.f3tch.core.model.SearchQuery
 import com.f3tch.core.model.SearchResult
@@ -15,6 +17,7 @@ import com.f3tch.sources.LiveSource
 import com.f3tch.sources.SearchSource
 import com.f3tch.sources.SourceRegistry
 import com.f3tch.sources.web.WebSearchSource
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import javax.inject.Inject
@@ -145,53 +148,98 @@ class ZeroStateProvider @Inject constructor(
     private val time: TimeSource,
 ) {
 
+    /**
+     * Two groups cut by *how the user reached for something*, not by what it
+     * is: a fixed tile row they can hit from muscle memory, and a list of what
+     * they touched last. Category grouping is wrong here — before a query
+     * there is no question for "Files" to be the answer to.
+     */
     suspend fun load(): SearchResults {
         val current = settings.settings.first()
+        val now = time.nowMillis()
 
-        // Frecency-ranked recents come from Room, which knows what was opened;
-        // the index then supplies the displayable row for each.
-        val recentKeys = runCatching {
-            interactionDao.topByFrecency(time.nowMillis(), RECENT_LIMIT)
-        }.getOrDefault(emptyList())
-
-        val fromIndex = runCatching {
+        // One index read serves every group. The page is larger than anything
+        // shown because it is a lookup table keyed by interaction, not a list:
+        // an app opened 200 times is still only one row in it.
+        val byKey = runCatching {
             index.query(
                 queryExpression = "",
-                spec = queryEngine.buildZeroStateSpec(),
-                limit = QueryEngine.ZERO_STATE_PAGE_SIZE,
+                spec = queryEngine.buildZeroStateSpec(LOOKUP_PAGE),
+                limit = LOOKUP_PAGE,
             )
         }.onFailure { F3tchLog.w(TAG, "zero-state index query failed", it) }
             .getOrDefault(emptyList())
+            .associateBy { UnifiedSearch.interactionKey(it.document.sourceId, it.document.id) }
 
-        val boost = recentKeys.associate {
-            it.resultKey to (it.openCount.toFloat() to it.lastOpenedAtMillis)
+        fun lookup(key: String): com.f3tch.core.model.IndexDocument? =
+            byKey[key]?.document?.takeIf { it.sourceId in current.enabledSources }
+
+        val mostUsedKeys = runCatching { interactionDao.topByOpenCount(MIN_OPENS, TILE_LIMIT * 2) }
+            .getOrDefault(emptyList())
+        val mostUsed = mostUsedKeys
+            .mapNotNull { lookup(it.resultKey) }
+            // Tiles only work for things with a short name and a real icon. A
+            // file tile reading "Invoice-20\u2026" tells the user nothing, so the
+            // row stays apps-only and files wait for the list below.
+            .filter { it.category == ResultCategory.APPS }
+            .take(TILE_LIMIT)
+            .map { it.toResult(score = 0f, snippet = null, phase = SearchPhase.LOCAL_INDEX) }
+
+        val shown = mostUsed.mapTo(HashSet()) { UnifiedSearch.interactionKey(it.sourceId, it.id) }
+        val recent = runCatching { interactionDao.mostRecent(RECENT_LIMIT * 2) }
+            .getOrDefault(emptyList())
+            // Repeating a tile as the first row below it wastes the most
+            // valuable space in the panel on something already on screen.
+            .filter { it.resultKey !in shown }
+            .mapNotNull { entity ->
+                lookup(entity.resultKey)?.toResult(
+                    score = 0f, snippet = null, phase = SearchPhase.LOCAL_INDEX,
+                )?.copy(reason = RelativeTime.shortAgo(entity.lastOpenedAtMillis, now))
+            }
+            .take(RECENT_LIMIT)
+
+        val sections = buildList {
+            if (mostUsed.size >= MIN_TILES) {
+                add(
+                    ResultSection(
+                        category = ResultCategory.APPS,
+                        results = mostUsed.toImmutableList(),
+                        label = "Most used",
+                        layout = SectionLayout.TILES,
+                    ),
+                )
+            }
+            if (recent.isNotEmpty()) {
+                add(
+                    ResultSection(
+                        category = ResultCategory.APPS,
+                        results = recent.toImmutableList(),
+                        label = "Recent",
+                    ),
+                )
+            }
         }
 
-        val indexed = fromIndex.mapNotNull { candidate ->
-            val doc = candidate.document
-            if (doc.sourceId !in current.enabledSources) return@mapNotNull null
-            val key = UnifiedSearch.interactionKey(doc.sourceId, doc.id)
-            val opens = boost[key]?.first ?: 0f
-            doc.toResult(
-                // Recency of use dominates the zero state; relevance has no
-                // meaning without a query.
-                score = 0.1f + opens,
-                snippet = null,
+        // Fresh install, or an index that has not been built yet: nothing has
+        // been opened, so there is no history to rank. Fall back to the live
+        // alphabetical list rather than showing an empty panel.
+        if (sections.isEmpty()) {
+            val fallback = merger.merge(
+                instantProvider.zeroState(current.enabledSources, RECENT_LIMIT),
+                maxTotal = RECENT_LIMIT,
+            )
+            return SearchResults(
+                query = SearchQuery.Empty,
+                sections = fallback,
                 phase = SearchPhase.LOCAL_INDEX,
+                settling = false,
+                totalCount = fallback.sumOf { it.results.size },
             )
         }
 
-        val candidates = if (indexed.isEmpty()) {
-            // Fresh install, or the index has not been built yet.
-            instantProvider.zeroState(current.enabledSources, RECENT_LIMIT)
-        } else {
-            indexed
-        }
-
-        val sections = merger.merge(candidates, maxTotal = RECENT_LIMIT)
         return SearchResults(
             query = SearchQuery.Empty,
-            sections = sections,
+            sections = sections.toImmutableList(),
             phase = SearchPhase.LOCAL_INDEX,
             settling = false,
             totalCount = sections.sumOf { it.results.size },
@@ -200,6 +248,20 @@ class ZeroStateProvider @Inject constructor(
 
     private companion object {
         const val TAG = "ZeroState"
-        const val RECENT_LIMIT = 10
+        const val RECENT_LIMIT = 8
+
+        /** Five fits one row at 411dp without the labels colliding. */
+        const val TILE_LIMIT = 5
+
+        /**
+         * Below this the row looks like a mistake rather than a shortcut, and
+         * the same apps are in the Recent list underneath anyway.
+         */
+        const val MIN_TILES = 3
+
+        /** One accidental tap should not earn a permanent tile. */
+        const val MIN_OPENS = 3
+
+        const val LOOKUP_PAGE = 120
     }
 }

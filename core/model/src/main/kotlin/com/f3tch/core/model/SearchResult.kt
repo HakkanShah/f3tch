@@ -27,6 +27,13 @@ data class SearchResult(
     /** Final blended score; higher sorts first. */
     val score: Float = 0f,
     /**
+     * Why this is on screen, for rows the user did not ask for: "opened 3×
+     * today", "2h ago". Only the zero state sets it. A suggestion that cannot
+     * say why it is being suggested is clutter, and the honest ones are also
+     * the ones a user can learn to predict.
+     */
+    val reason: String? = null,
+    /**
      * Secondary actions, e.g. "Call", "Copy number".
      *
      * `ImmutableList`, not `List`: Compose treats `List` as unstable because
