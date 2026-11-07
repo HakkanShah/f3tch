@@ -19,7 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import com.f3tch.core.designsystem.glass.GlassElement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import com.f3tch.core.designsystem.theme.F3tchRadius
 import com.f3tch.core.designsystem.theme.F3tchTextStyles
 
@@ -33,16 +34,28 @@ fun F3tchChip(
     icon: ImageVector? = null,
 ) {
     val colors = MaterialTheme.colorScheme
-    GlassElement(
+    val shape = RoundedCornerShape(F3tchRadius.Chip)
+    // An unselected chip still gets a border. Fill-only chips on a near-black
+    // page were barely visible — the unselected options read as disabled
+    // rather than as choices.
+    val border = if (selected) {
+        colors.primary.copy(alpha = 0.55f)
+    } else {
+        colors.onSurface.copy(alpha = 0.10f)
+    }
+    Box(
         modifier = modifier
             .height(CHIP_HEIGHT)
-            .clip(RoundedCornerShape(F3tchRadius.Chip))
+            .clip(shape)
+            .background(
+                if (selected) colors.primary.copy(alpha = 0.08f) else colors.surfaceContainer,
+            )
+            .border(1.dp, border, shape)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(F3tchRadius.Chip),
-        selected = selected,
+        contentAlignment = Alignment.Center,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 11.dp),
+            modifier = Modifier.padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
@@ -57,8 +70,8 @@ fun F3tchChip(
             }
             Text(
                 text = label,
-                style = F3tchTextStyles.ResultMeta,
-                color = if (selected) colors.primary else colors.onSurfaceVariant,
+                style = F3tchTextStyles.ChipLabel,
+                color = if (selected) colors.primary else colors.onSurface.copy(alpha = 0.78f),
             )
         }
     }
@@ -88,7 +101,7 @@ fun F3tchIconButton(
     }
 }
 
-private val CHIP_HEIGHT = 30.dp
+private val CHIP_HEIGHT = 36.dp
 
 /**
  * 40dp rather than the 48dp Material minimum.

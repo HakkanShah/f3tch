@@ -17,7 +17,9 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.f3tch.core.designsystem.component.F3tchChip
 import com.f3tch.core.designsystem.component.F3tchSearchField
+import com.f3tch.core.designsystem.icon.F3tchIcons
 import com.f3tch.core.designsystem.theme.F3tchTextStyles
+import com.f3tch.core.designsystem.theme.F3tchTints
 import com.f3tch.core.designsystem.theme.F3tchTheme
 import com.f3tch.ui.RowDivider
 import com.f3tch.ui.SettingRow
@@ -73,7 +75,7 @@ class DesignRenderTest {
                     Spacer(Modifier.height(20.dp))
                     Text(
                         "f3tch",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = F3tchTextStyles.Wordmark,
                         color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.padding(start = 20.dp),
                     )
@@ -93,29 +95,51 @@ class DesignRenderTest {
                     SettingsGroup {
                         SettingRow(
                             title = "Floating bubble",
-                            subtitle = "Search from any app. Needs permission to draw over other apps.",
+                            subtitle = "Search from any app",
+                            icon = F3tchIcons.Bubble,
+                            iconTint = F3tchTints.Amber,
                             checked = true,
                             onCheckedChange = {},
                         )
                         RowDivider()
                         SettingRow(
                             title = "Blur what's behind",
-                            subtitle = "Uses the system's own window blur.",
+                            subtitle = "Off automatically in battery saver",
+                            icon = F3tchIcons.Blur,
+                            iconTint = F3tchTints.Teal,
                             checked = true,
                             onCheckedChange = {},
                         )
                     }
                     SettingsSectionLabel("What f3tch indexes")
                     SettingsGroup {
-                        SettingRow(title = "Apps", subtitle = "85 items indexed", checked = true, onCheckedChange = {})
+                        SettingRow(
+                            title = "Apps", subtitle = "85 items indexed",
+                            icon = F3tchIcons.forSource(SourceId.INSTALLED_APPS),
+                            iconTint = F3tchIcons.tintFor(SourceId.INSTALLED_APPS),
+                            checked = true, onCheckedChange = {},
+                        )
                         RowDivider()
-                        SettingRow(title = "Call history", subtitle = "512 items indexed", checked = true, onCheckedChange = {})
+                        SettingRow(
+                            title = "Files on device", subtitle = "4,240 items indexed",
+                            icon = F3tchIcons.forSource(SourceId.DEVICE_FILES),
+                            iconTint = F3tchIcons.tintFor(SourceId.DEVICE_FILES),
+                            checked = true, onCheckedChange = {},
+                        )
+                        RowDivider()
+                        SettingRow(
+                            title = "Contacts", subtitle = "336 items indexed",
+                            icon = F3tchIcons.forSource(SourceId.CONTACTS),
+                            iconTint = F3tchIcons.tintFor(SourceId.CONTACTS),
+                            checked = true, onCheckedChange = {},
+                        )
                         RowDivider()
                         SettingRow(
                             title = "Content inside apps",
-                            subtitle = "Off · needs accessibility access",
-                            onClick = {},
-                            showChevron = true,
+                            subtitle = "Off \u00b7 needs accessibility access",
+                            icon = F3tchIcons.forSource(SourceId.IN_APP_CONTENT),
+                            iconTint = F3tchIcons.tintFor(SourceId.IN_APP_CONTENT),
+                            onClick = {}, showChevron = true,
                         )
                     }
                     SettingsSectionLabel("Battery")

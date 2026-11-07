@@ -1,6 +1,8 @@
 package com.f3tch.feature.search
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +26,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -100,27 +104,67 @@ fun SearchPanel(
                     state = listState,
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = contentPadding,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    // Flush. Rows carry their own height and headers supply the
+            // grouping; an extra gap between every row made the list read as
+            // a scatter of cards rather than one scannable column.
+            verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
-                    panelRows(rows)
+                    panelSections(rows)
                 }
             }
         }
     }
 }
 
-/** Builds the list content from pre-flattened rows. */
-private fun LazyListScope.panelRows(rows: List<PanelRow>) {
-    rows.forEach { row ->
-        when (row) {
-            is PanelRow.Header -> item(key = "h:${row.label}", contentType = HEADER_TYPE) {
-                F3tchSectionHeader(label = row.label, trailingLabel = row.trailing)
-            }
-
-            is PanelRow.Result -> item(key = row.key, contentType = RESULT_TYPE) {
-                ResultRowBinding(row.result)
+/**
+ * One list item per category: the header, then a bordered card holding that
+ * category's rows.
+ *
+ * ### Why a card per section rather than a flat list of rows
+ *
+ * Flat rows on a near-black page have nothing to sit on, and the list read as
+ * a scatter of floating text. Grouping each category into the same bordered
+ * card the settings screen uses makes the two surfaces one product rather
+ * than two unrelated screens.
+ *
+ * ### Why this is still fine for laziness
+ *
+ * A section is now composed as a unit rather than row by row, which gives up
+ * per-row recycling. That is acceptable precisely because the merger caps the
+ * whole result set at 24 rows across all categories — there is never enough
+ * content for recycling to matter, and the alternative (drawing per-row
+ * backgrounds with position-dependent corner rounding) is a lot of machinery
+ * for a list that fits on two screens.
+ */
+private fun LazyListScope.panelSections(sections: List<PanelSection>) {
+    sections.forEach { section ->
+        item(key = "s:${section.label}", contentType = SECTION_TYPE) {
+            Column(Modifier.padding(bottom = 10.dp)) {
+                F3tchSectionHeader(label = section.label, trailingLabel = section.trailing)
+                SectionCard {
+                    section.results.forEach { result ->
+                        ResultRowBinding(result)
+                    }
+                }
             }
         }
+    }
+}
+
+/** The same bordered container the settings groups use. */
+@Composable
+private fun SectionCard(content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f), shape)
+            .padding(vertical = 4.dp),
+    ) {
+        content()
     }
 }
 
@@ -143,6 +187,7 @@ private fun ResultRowBinding(result: SearchResult) {
             is IconRef.Builtin -> F3tchIcons.forName(icon.name)
             else -> F3tchIcons.forCategory(result.category)
         },
+        fallbackTint = F3tchIcons.tintFor(result.category),
         iconBitmap = bitmap,
         monogram = (result.icon as? IconRef.Monogram)?.text,
         onClick = { handler(result) },
@@ -167,37 +212,28 @@ private fun EmptyState(message: String) {
     }
 }
 
-/**
- * A flattened list entry.
- *
- * Headers and results are interleaved in one list rather than nested, because
- * `LazyColumn` can only lazily measure a flat list — a nested `Column` per
- * section would compose every row in every section eagerly.
- */
+/** One rendered category. */
 @Immutable
-private sealed interface PanelRow {
-    data class Header(val label: String, val trailing: String?) : PanelRow
-    data class Result(val key: String, val result: SearchResult) : PanelRow
-}
+private data class PanelSection(
+    val label: String,
+    val trailing: String?,
+    val results: List<SearchResult>,
+)
 
-private fun SearchResults.toRows(): List<PanelRow> {
-    if (sections.isEmpty()) return emptyList()
-    val out = ArrayList<PanelRow>(totalCount + sections.size)
-    for (section in sections) {
-        if (section.results.isEmpty()) continue
-        out += PanelRow.Header(
-            label = section.category.displayName,
-            trailing = if (section.truncated) "more" else null,
-        )
-        for (result in section.results) {
-            out += PanelRow.Result("${result.sourceId.key}:${result.id}", result)
+private fun SearchResults.toRows(): List<PanelSection> =
+    sections.mapNotNull { section ->
+        if (section.results.isEmpty()) {
+            null
+        } else {
+            PanelSection(
+                label = section.category.displayName,
+                trailing = if (section.truncated) "more" else null,
+                results = section.results,
+            )
         }
     }
-    return out
-}
 
-private const val HEADER_TYPE = "header"
-private const val RESULT_TYPE = "result"
+private const val SECTION_TYPE = "section"
 
 /**
  * Click handling and the icon loader travel by composition local.

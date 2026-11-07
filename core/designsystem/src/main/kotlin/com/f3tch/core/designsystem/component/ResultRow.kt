@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -56,6 +57,7 @@ fun F3tchResultRow(
     title: String,
     subtitle: String?,
     fallbackIcon: ImageVector,
+    fallbackTint: Color,
     iconBitmap: ImageBitmap?,
     monogram: String?,
     onClick: () -> Unit,
@@ -82,7 +84,7 @@ fun F3tchResultRow(
                 indication = androidx.compose.material3.ripple(),
                 onClick = onClick,
             )
-            .padding(horizontal = 10.dp),
+            .padding(horizontal = RESULT_INSET),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -111,16 +113,18 @@ fun F3tchResultRow(
                     )
                 }
 
-                else -> Icon(
-                    imageVector = fallbackIcon,
-                    contentDescription = null,
-                    tint = colors.onSurfaceVariant,
-                    modifier = Modifier.size(ICON_SIZE * 0.68f),
+                // A tinted tile, not a bare glyph. Without it a row with no
+                // app icon has nothing on its left and the column of results
+                // loses its alignment anchor.
+                else -> F3tchIconTile(
+                    icon = fallbackIcon,
+                    tint = fallbackTint,
+                    size = ICON_SLOT,
                 )
             }
         }
 
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(11.dp))
 
         Column(
             modifier = Modifier.weight(1f),
@@ -151,9 +155,22 @@ fun F3tchResultRow(
     }
 }
 
-private val ROW_HEIGHT = 58.dp
-private val ICON_SLOT = 42.dp
-private val ICON_SIZE = 36.dp
+/**
+ * 52dp, down from 58dp. The list is scanned, not read: at 58dp with a 2dp gap
+ * the rows drifted apart and the group stopped reading as one list.
+ */
+private val ROW_HEIGHT = 56.dp
+// Slot equals icon size: a larger slot centres the glyph and pushes it away
+// from the section header above, which is what made the left edge ragged.
+private val ICON_SLOT = 38.dp
+private val ICON_SIZE = 30.dp
+
+/**
+ * Rows and section headers share this inset, so every icon lines up under the
+ * header above it. They did not before, and the ragged left edge was a large
+ * part of why the list looked unfinished.
+ */
+internal val RESULT_INSET = 12.dp
 private const val PRESSED_SCALE = 0.978f
 
 /** Fixed row height, so the panel can compute its own height without measuring. */

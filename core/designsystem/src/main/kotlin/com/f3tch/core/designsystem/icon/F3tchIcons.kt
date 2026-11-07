@@ -22,9 +22,16 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shortcut
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.BubbleChart
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.f3tch.core.designsystem.theme.F3tchTints
 import com.f3tch.core.model.IconRef
 import com.f3tch.core.model.ResultCategory
+import com.f3tch.core.model.SourceId
 
 /**
  * Resolves [IconRef.Builtin] names and mime types to vectors.
@@ -75,6 +82,46 @@ object F3tchIcons {
         ResultCategory.CLOUD -> Icons.Rounded.Cloud
         ResultCategory.WEB -> Icons.Rounded.Language
     }
+
+    /**
+     * The tint for a category.
+     *
+     * Assigned here rather than at each call site so the four hues stay a
+     * set. Adjacent categories in the display order get different hues, which
+     * is the point — a list where every tile is the same colour is no better
+     * than no tiles at all.
+     */
+    fun tintFor(category: ResultCategory): Color = when (category) {
+        ResultCategory.APPS -> F3tchTints.Amber
+        ResultCategory.ACTIONS -> F3tchTints.Amber
+        ResultCategory.PEOPLE -> F3tchTints.Sage
+        ResultCategory.FILES -> F3tchTints.Clay
+        ResultCategory.IN_APP -> F3tchTints.Teal
+        ResultCategory.CLOUD -> F3tchTints.Teal
+        ResultCategory.WEB -> F3tchTints.Sage
+    }
+
+    /** Per-source icon, used by the settings list. */
+    fun forSource(sourceId: SourceId): ImageVector = when (sourceId) {
+        SourceId.INSTALLED_APPS -> Icons.Rounded.Apps
+        SourceId.APP_SHORTCUTS -> Icons.Rounded.Shortcut
+        SourceId.DEVICE_FILES -> Icons.Rounded.Folder
+        SourceId.CONTACTS -> Icons.Rounded.Person
+        SourceId.CALL_LOG -> Icons.Rounded.Call
+        SourceId.IN_APP_CONTENT -> Icons.Rounded.Article
+        SourceId.SYSTEM_ACTIONS -> Icons.Rounded.Settings
+        SourceId.GOOGLE_DRIVE -> Icons.Rounded.Cloud
+        SourceId.GMAIL -> Icons.Rounded.Mail
+        SourceId.WEB -> Icons.Rounded.Language
+    }
+
+    fun tintFor(sourceId: SourceId): Color = tintFor(sourceId.category)
+
+    /** Icons for the overlay section, which has no source behind it. */
+    val Bubble: ImageVector = Icons.Rounded.BubbleChart
+    val Blur: ImageVector = Icons.Rounded.BlurOn
+    val HiddenFromCapture: ImageVector = Icons.Rounded.VisibilityOff
+    val Battery: ImageVector = Icons.Rounded.Bolt
 
     /** Picks a file icon from a mime type, falling back to a generic document. */
     fun forMimeType(mimeType: String?): ImageVector {

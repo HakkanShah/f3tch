@@ -93,31 +93,23 @@ fun HomeScreen(
     Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.height(insets.calculateTopPadding()))
 
-        Row(
-            modifier = Modifier
+        // The wordmark alone, no inline logo. At 30sp bold the type is the
+        // mark; pairing it with a 24dp glyph made both look small.
+        Column(
+            Modifier
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 16.dp),
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_f3tch_mark_mono),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp),
+            Text(
+                text = stringResource(R.string.app_name),
+                style = F3tchTextStyles.Wordmark,
+                color = MaterialTheme.colorScheme.onBackground,
             )
-            Spacer(Modifier.width(11.dp))
-            Column {
-                Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Text(
-                    text = "Everything on this device, one box",
-                    style = F3tchTextStyles.ResultMeta,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                text = "Everything on this device, one box",
+                style = F3tchTextStyles.ResultMeta,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         F3tchSearchField(

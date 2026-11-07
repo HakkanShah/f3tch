@@ -41,13 +41,17 @@ internal object F3tchPalette {
     val Amber10 = Color(0xFF2A1A04)
 
     // --- Dark neutrals: warm-leaning near-black ---------------------------
-    val Ink00 = Color(0xFF09090A)
-    val Ink05 = Color(0xFF0E0E10)
-    val Ink10 = Color(0xFF131315)
-    val Ink15 = Color(0xFF18181B)
-    val Ink20 = Color(0xFF1E1E21)
-    val Ink25 = Color(0xFF26262A)
-    val Ink30 = Color(0xFF2E2E33)
+    // True black page on OLED, with cards lifted just enough to read as
+    // surfaces. The separation is carried by a hairline border rather than by
+    // a large lightness step — a big step looks like grey boxes on black,
+    // a hairline looks like a card.
+    val Ink00 = Color(0xFF000000)
+    val Ink05 = Color(0xFF0A0A0B)
+    val Ink10 = Color(0xFF101012)
+    val Ink15 = Color(0xFF151518)
+    val Ink20 = Color(0xFF1C1C20)
+    val Ink25 = Color(0xFF232328)
+    val Ink30 = Color(0xFF2B2B31)
     val Ink40 = Color(0xFF3C3C42)
     val Ink60 = Color(0xFF6E6E77)
     val Ink70 = Color(0xFF8C8C96)
@@ -62,6 +66,23 @@ internal object F3tchPalette {
     val Paper10 = Color(0xFFF4F4F2)
     val Paper20 = Color(0xFFEAEAE7)
     val Paper30 = Color(0xFFDCDCD8)
+
+    /**
+     * Category tints.
+     *
+     * Four hues, not one accent and not a rainbow. A single-accent palette
+     * read as austere to the point of looking unfinished; per-category
+     * colour is what every settings UI worth copying actually does, and it
+     * gives the eye something to navigate by in a long list.
+     *
+     * They are chosen as a set: all desaturated, all warm-leaning, all at a
+     * similar lightness so no single row shouts. Deliberately earthy — a
+     * saturated blue would read as a social app and a violet as generated.
+     */
+    val TintAmber = Color(0xFFE9A23B)
+    val TintClay = Color(0xFFD97757)
+    val TintSage = Color(0xFF86A97B)
+    val TintTeal = Color(0xFF4FA096)
 
     val Red70 = Color(0xFFE88B84)
     val Red40 = Color(0xFFB3332A)
@@ -171,3 +192,16 @@ internal val F3tchLightColors = lightColorScheme(
 
     scrim = Color.Black,
 )
+
+/**
+ * The category palette, public so icon tiles can reference it.
+ *
+ * Four hues used as a set. See [F3tchPalette] for why these and not a single
+ * accent or a full spectrum.
+ */
+object F3tchTints {
+    val Amber = F3tchPalette.TintAmber
+    val Clay = F3tchPalette.TintClay
+    val Sage = F3tchPalette.TintSage
+    val Teal = F3tchPalette.TintTeal
+}

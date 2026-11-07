@@ -49,10 +49,8 @@ object F3tchTextStyles {
     val SearchInput = TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Normal,
-        // 16.5sp, not 19sp. At 19 the field read as an oversized empty slab
-        // and the placeholder competed with the page title for attention.
-        fontSize = 16.5.sp,
-        lineHeight = 21.sp,
+        fontSize = 16.sp,
+        lineHeight = 20.sp,
         letterSpacing = (-0.1f).sp,
     )
 
@@ -60,13 +58,21 @@ object F3tchTextStyles {
     val ResultTitle = TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Medium,
-        fontSize = 15.sp,
-        lineHeight = 19.sp,
+        fontSize = 14.5.sp,
+        lineHeight = 18.sp,
         letterSpacing = (-0.1f).sp,
     )
 
-    /** Settings row title. Slightly larger than a result title: a settings
-     *  list is read deliberately, a result list is scanned. */
+    /** The wordmark. Large and confident — it anchors the whole screen. */
+    val Wordmark = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Bold,
+        fontSize = 30.sp,
+        lineHeight = 34.sp,
+        letterSpacing = (-0.8f).sp,
+    )
+
+    /** Settings row title. */
     val SettingTitle = TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Medium,
@@ -80,17 +86,32 @@ object F3tchTextStyles {
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Normal,
         fontSize = 12.5.sp,
+        lineHeight = 16.5.sp,
+        letterSpacing = 0.sp,
+    )
+
+    /** Chip label. Slightly heavier than metadata: a chip is a control. */
+    val ChipLabel = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Medium,
+        fontSize = 13.sp,
         lineHeight = 16.sp,
         letterSpacing = 0.sp,
     )
 
-    /** Section headers. Small caps via tracking, not an uppercase transform. */
+    /**
+     * Section headers.
+     *
+     * Sentence case at a readable size, not tiny letterspaced caps. Expressive
+     * leans on type *contrast* for hierarchy; a 11sp tracked-out label is the
+     * opposite move and made the sections read as fine print.
+     */
     val SectionLabel = TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.8.sp,
+        fontSize = 13.sp,
+        lineHeight = 17.sp,
+        letterSpacing = 0.sp,
     )
 
     val Monogram = TextStyle(

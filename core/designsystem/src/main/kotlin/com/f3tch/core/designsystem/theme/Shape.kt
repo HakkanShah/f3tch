@@ -7,23 +7,33 @@ import androidx.compose.ui.unit.dp
 /**
  * Corner radii.
  *
- * Generous but not pill-shaped. The panel's 28dp matches the radius Android
- * itself uses for system surfaces, so the overlay sits in the OS rather than
- * on top of it. Rows are 16dp — enough to read as separate cards against
- * glass, not so much that they look like buttons.
+ * Larger and softer than the first pass, following the direction Material 3
+ * Expressive took in 2025: bigger, more confident shapes rather than the
+ * cautious 12-16dp of classic Material. A 24dp card on a phone reads as a
+ * deliberate surface; a 16dp one reads as a generic container.
+ *
+ * The search field is a full pill because it is the hero control on every
+ * screen, and a pill is unambiguous about being an input you type into.
  */
 internal val F3tchShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp),
 )
 
 object F3tchRadius {
+    /** Grouped cards on the settings and result screens. */
+    val Card = 24.dp
+
+    /** The floating overlay panel. Matches the system's own surfaces. */
     val Panel = 28.dp
-    val Row = 16.dp
-    val Field = 20.dp
-    val Chip = 10.dp
+
+    /** Leading icon containers. */
+    val IconTile = 13.dp
+
+    val Row = 18.dp
+    val Chip = 20.dp
     val Bubble = 26.dp
 }

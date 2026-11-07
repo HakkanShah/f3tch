@@ -32,7 +32,9 @@ fun F3tchSectionHeader(
         modifier = modifier
             .fillMaxWidth()
             .height(HEADER_HEIGHT)
-            .padding(horizontal = 12.dp),
+            // Matches the result rows' inset plus their icon alignment, so a
+            // header sits directly above the column of icons it labels.
+            .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 5.dp),
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -52,6 +54,6 @@ fun F3tchSectionHeader(
     }
 }
 
-private val HEADER_HEIGHT = 30.dp
+private val HEADER_HEIGHT = 32.dp
 
 val SectionHeaderHeight = HEADER_HEIGHT

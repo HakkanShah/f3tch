@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.f3tch.core.designsystem.component.F3tchChip
+import com.f3tch.core.designsystem.icon.F3tchIcons
+import com.f3tch.core.designsystem.theme.F3tchTints
 import com.f3tch.core.designsystem.theme.F3tchTextStyles
 import com.f3tch.core.model.BatteryProfile
 import com.f3tch.core.model.SourceId
@@ -54,23 +56,27 @@ internal fun SettingsList(
             SettingsGroup {
                 SettingRow(
                     title = "Floating bubble",
-                    subtitle = "Search from any app. Needs permission to draw over other apps.",
+                    subtitle = "Search from any app",
+                    icon = F3tchIcons.Bubble,
+                    iconTint = F3tchTints.Amber,
                     checked = state.settings.overlayEnabled,
                     onCheckedChange = onOverlayToggle,
                 )
                 RowDivider()
                 SettingRow(
                     title = "Blur what's behind",
-                    subtitle = "Uses the system's own window blur. Switches itself off on " +
-                        "devices that can't do it, and while battery saver is on.",
+                    subtitle = "Off automatically when the device can't, or in battery saver",
+                    icon = F3tchIcons.Blur,
+                    iconTint = F3tchTints.Teal,
                     checked = state.settings.glassEnabled,
                     onCheckedChange = viewModel::setGlassEnabled,
                 )
                 RowDivider()
                 SettingRow(
-                    title = "Hide panel from screenshots",
-                    subtitle = "The panel can show email subjects and in-app text over other " +
-                        "apps, so screen recording would capture it.",
+                    title = "Hide from screenshots",
+                    subtitle = "Keeps the panel out of screen recordings and sharing",
+                    icon = F3tchIcons.HiddenFromCapture,
+                    iconTint = F3tchTints.Sage,
                     checked = state.settings.hidePanelFromCapture,
                     onCheckedChange = viewModel::setHidePanelFromCapture,
                 )
@@ -105,6 +111,8 @@ internal fun SettingsList(
                             title = sourceId.displayName,
                             subtitle = state.sourceStatus[sourceId.key]
                                 .describe(state.settings.isEnabled(sourceId)),
+                            icon = F3tchIcons.forSource(sourceId),
+                            iconTint = F3tchIcons.tintFor(sourceId),
                             checked = state.settings.isEnabled(sourceId),
                             onCheckedChange = { onSourceToggle(sourceId, it) },
                         )
