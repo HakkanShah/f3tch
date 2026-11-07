@@ -38,6 +38,7 @@ import com.f3tch.core.designsystem.icon.rememberIconBitmap
 import com.f3tch.core.designsystem.theme.F3tchMotion
 import com.f3tch.core.designsystem.theme.F3tchTextStyles
 import com.f3tch.core.model.IconRef
+import com.f3tch.core.model.ResultCategory
 import com.f3tch.core.model.SearchResult
 import com.f3tch.core.search.SearchResults
 
@@ -149,13 +150,20 @@ private fun LazyListScope.panelSections(sections: List<PanelSection>, grouped: B
     sections.forEach { section ->
         item(key = "s:${section.label}", contentType = SECTION_TYPE) {
             Column(Modifier.padding(bottom = if (grouped) 10.dp else 2.dp)) {
-                F3tchSectionHeader(label = section.label, trailingLabel = section.trailing)
+                F3tchSectionHeader(
+                    label = section.label,
+                    trailingLabel = section.trailing,
+                    tint = F3tchIcons.tintFor(section.category),
+                )
                 if (grouped) {
                     SectionCard {
                         section.results.forEach { ResultRowBinding(it) }
                     }
                 } else {
-                    Column(Modifier.padding(horizontal = 4.dp)) {
+                    // No extra inset here. The row already carries the inset
+                    // the section header uses; adding to it put every icon 4dp
+                    // right of the label naming it.
+                    Column {
                         section.results.forEach { ResultRowBinding(it) }
                     }
                 }
@@ -230,6 +238,7 @@ private fun EmptyState(message: String) {
 private data class PanelSection(
     val label: String,
     val trailing: String?,
+    val category: ResultCategory,
     val results: List<SearchResult>,
 )
 
@@ -240,7 +249,14 @@ private fun SearchResults.toRows(): List<PanelSection> =
         } else {
             PanelSection(
                 label = section.category.displayName,
-                trailing = if (section.truncated) "more" else null,
+                // The count earns its place when there is more than one row;
+                // "Apps 1" above a single app is just a number to read past.
+                trailing = when {
+                    section.truncated -> "more"
+                    section.results.size > 1 -> section.results.size.toString()
+                    else -> null
+                },
+                category = section.category,
                 results = section.results,
             )
         }

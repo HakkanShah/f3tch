@@ -113,18 +113,24 @@ fun F3tchResultRow(
                     )
                 }
 
-                // A tinted tile, not a bare glyph. Without it a row with no
-                // app icon has nothing on its left and the column of results
-                // loses its alignment anchor.
-                else -> F3tchIconTile(
-                    icon = fallbackIcon,
+                // A bare tinted glyph, not a filled tile. The slot is a fixed
+                // width, so the column of icons stays aligned without one, and
+                // four tinted plates stacked up read as mud rather than as
+                // categories. The category's colour is stated once, by the
+                // section header above; here it is only a hint.
+                else -> Icon(
+                    imageVector = fallbackIcon,
+                    contentDescription = null,
                     tint = fallbackTint,
-                    size = ICON_SLOT,
+                    // Leading, not centred: the glyph is 10dp narrower than an
+                    // app icon, and centring it in the shared slot left it
+                    // hanging 5dp right of the header that labels the column.
+                    modifier = Modifier.size(GLYPH_SIZE).align(Alignment.CenterStart),
                 )
             }
         }
 
-        Spacer(Modifier.width(11.dp))
+        Spacer(Modifier.width(14.dp))
 
         Column(
             modifier = Modifier.weight(1f),
@@ -156,21 +162,28 @@ fun F3tchResultRow(
 }
 
 /**
- * 52dp, down from 58dp. The list is scanned, not read: at 58dp with a 2dp gap
- * the rows drifted apart and the group stopped reading as one list.
+ * 52dp. Down from 56dp now that the icon plate is gone and the row no longer
+ * has to be tall enough to contain one, and still comfortably above the 48dp
+ * minimum hit target. The list is scanned rather than read, so every dp of
+ * height is a result pushed off the screen.
  */
-private val ROW_HEIGHT = 56.dp
-// Slot equals icon size: a larger slot centres the glyph and pushes it away
-// from the section header above, which is what made the left edge ragged.
-private val ICON_SLOT = 38.dp
-private val ICON_SIZE = 30.dp
+private val ROW_HEIGHT = 52.dp
+
+/**
+ * The slot is sized for a real launcher icon. A built-in glyph draws smaller
+ * inside it — a 26dp line glyph next to a 26dp full-bleed app icon reads as
+ * much heavier than it is.
+ */
+private val ICON_SLOT = 28.dp
+private val ICON_SIZE = 26.dp
+private val GLYPH_SIZE = 18.dp
 
 /**
  * Rows and section headers share this inset, so every icon lines up under the
  * header above it. They did not before, and the ragged left edge was a large
  * part of why the list looked unfinished.
  */
-internal val RESULT_INSET = 12.dp
+internal val RESULT_INSET = 16.dp
 private const val PRESSED_SCALE = 0.978f
 
 /** Fixed row height, so the panel can compute its own height without measuring. */

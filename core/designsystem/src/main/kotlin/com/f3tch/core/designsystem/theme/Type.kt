@@ -106,12 +106,19 @@ object F3tchTextStyles {
      * leans on type *contrast* for hierarchy; a 11sp tracked-out label is the
      * opposite move and made the sections read as fine print.
      */
+    /**
+     * Small, heavy and widely letterspaced, because the label is now the only
+     * place a category is named — it moved out of every result row. Left in
+     * sentence case on purpose: an uppercase transform mangles proper nouns,
+     * means nothing in scripts with no case, and is read as an initialism by
+     * TalkBack. The letterspacing supplies the same crispness honestly.
+     */
     val SectionLabel = TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 13.sp,
-        lineHeight = 17.sp,
-        letterSpacing = 0.sp,
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
+        letterSpacing = 1.1.sp,
     )
 
     val Monogram = TextStyle(
