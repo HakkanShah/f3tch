@@ -1,21 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The f3tch mark: the numeral 3, whose lower bowl closes into a lens.
+  The f3tch mark: a pair of brackets around a dot.
 
-  The point is that it is a letterform from the product's own name rather than
-  a borrowed search metaphor. Every magnifier-and-ripple mark on a phone looks
-  like every other one — the three rejected candidates for this slot read as
-  the Wi-Fi icon, a plus sign and a car badge respectively, and the previous
-  mark here (three narrowing bars) read as signal strength.
+  It says command palette, which is what f3tch is — a thing you summon over
+  whatever you are already doing, type into, and dismiss. The dot is the one
+  answer the brackets have closed around.
 
-  Two stroked arcs, no fills, no gradients. A closed-up lower bowl and an open
-  upper one is what makes it a 3 and not an 8 or a spiral, and the single
-  stroke weight means it holds together when the system renders it at 24dp in
-  a status bar as readily as at 192dp on a launcher.
+  Four marks were rejected to get here, each for a collision that only showed
+  up at small sizes or in the wrong context: three narrowing bars and a ripple
+  both collapsed into the Wi-Fi icon, a knocked-out "f" read as a plus sign,
+  and a numeral 3 with its lower bowl closed into a lens read as the Om
+  symbol. A focus frame and a terminal prompt were drawn alongside this one
+  and lost to a QR-scanner collision and to looking developer-only.
 
-  Drawn on the 108x108 adaptive-icon grid. All ink stays inside the 66dp safe
-  circle, including the stroke's own half-width and its round caps, so the
-  launcher can mask it to any shape without clipping the glyph.
+  Geometric, symmetric about both axes, one stroke weight, no fills on the
+  brackets and no gradients anywhere. The symmetry matters because a launcher
+  may mask this to a circle, a squircle or a teardrop, and an asymmetric mark
+  sits wrong in at least one of them.
+
+  Drawn on the 108x108 adaptive-icon grid. All ink including the stroke's own
+  half-width and its round caps stays inside the 66dp safe circle, so no mask
+  can clip it.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
@@ -23,19 +28,25 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Upper bowl: open, so the eye reads a 3 rather than a figure 8. -->
     <path
-        android:pathData="M41.2,36.74 A13,13 0 1 1 59.29,50.88"
+        android:pathData="M46,34 L36,34 L36,74 L46,74"
         android:strokeColor="#E9A23B"
-        android:strokeWidth="9"
+        android:strokeWidth="8"
         android:strokeLineCap="round"
+        android:strokeLineJoin="round"
         android:fillColor="@android:color/transparent" />
 
-    <!-- Lower bowl: all but closed, which is what turns the 3 into a lens. -->
     <path
-        android:pathData="M45.55,46.11 A18,18 0 1 1 36.01,61.37"
+        android:pathData="M62,34 L72,34 L72,74 L62,74"
         android:strokeColor="#E9A23B"
-        android:strokeWidth="9"
+        android:strokeWidth="8"
         android:strokeLineCap="round"
+        android:strokeLineJoin="round"
         android:fillColor="@android:color/transparent" />
+
+    <!-- The resolved answer. Filled, not stroked: at 24dp a stroked ring of
+         this size fills in anyway and reads as a muddy blob. -->
+    <path
+        android:fillColor="#E9A23B"
+        android:pathData="M54,54 m-5.5,0 a5.5,5.5 0 1,0 11,0 a5.5,5.5 0 1,0 -11,0" />
 </vector>

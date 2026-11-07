@@ -26,10 +26,10 @@ class MarkRenderTest {
     @Test
     fun `mark renders at every size the system uses it`() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        // Both variants, because they are separate files and the one the
+        // status bar uses is the one least likely to be looked at by hand.
         render(context, com.f3tch.core.designsystem.R.drawable.ic_f3tch_mark, "mark-shipped.png")
-        render(context, com.f3tch.core.designsystem.R.drawable.ic_mark_cand_a, "mark-cand-a.png")
-        render(context, com.f3tch.core.designsystem.R.drawable.ic_mark_cand_b, "mark-cand-b.png")
-        render(context, com.f3tch.core.designsystem.R.drawable.ic_mark_cand_c, "mark-cand-c.png")
+        render(context, com.f3tch.core.designsystem.R.drawable.ic_f3tch_mark_mono, "mark-mono.png")
     }
 
     private fun render(context: android.content.Context, resId: Int, name: String) {
