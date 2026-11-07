@@ -1,0 +1,339 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html,body{margin:0;padding:0;background:#000;overflow:hidden}
+  canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const W = 1920, H = 1080;
+const c = document.getElementById('c');
+const x = c.getContext('2d');
+
+// --- palette -------------------------------------------------------------
+const INK   = '#050505';
+const GOLD  = '#E6C88A';
+const GOLD_D= '#B8934F';
+const WARM  = '#F6EFE2';
+const MUTE  = 'rgba(246,239,226,0.42)';
+
+// --- easing --------------------------------------------------------------
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const easeOut=t=>1-Math.pow(1-t,3);
+const easeInOut=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const easeOutBack=t=>{const c1=1.3,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2);};
+/** local 0..1 progress of a window, eased */
+const seg=(t,a,b,ease=easeOut)=>ease(clamp((t-a)/(b-a),0,1));
+/** 0..1..0 bump */
+const bump=(t,a,b)=>{const p=clamp((t-a)/(b-a),0,1);return Math.sin(p*Math.PI);};
+
+// --- shared chrome -------------------------------------------------------
+function bg(){
+  x.fillStyle=INK; x.fillRect(0,0,W,H);
+  // A very low, very wide warm pool, so the frame is not a flat void.
+  // Not a decorative gradient wash: it is one soft light source.
+  const g=x.createRadialGradient(W/2,H*0.56,0,W/2,H*0.56,W*0.72);
+  g.addColorStop(0,'rgba(230,200,138,0.055)');
+  g.addColorStop(1,'rgba(0,0,0,0)');
+  x.fillStyle=g; x.fillRect(0,0,W,H);
+}
+function vignette(){
+  const g=x.createRadialGradient(W/2,H/2,H*0.32,W/2,H/2,W*0.72);
+  g.addColorStop(0,'rgba(0,0,0,0)');
+  g.addColorStop(1,'rgba(0,0,0,0.72)');
+  x.fillStyle=g; x.fillRect(0,0,W,H);
+}
+function text(s,cx,cy,size,color,weight=400,letter=0,align='center'){
+  x.save();
+  x.fillStyle=color;
+  x.textAlign=align; x.textBaseline='middle';
+  x.font=`${weight} ${size}px "Helvetica Neue",Helvetica,Arial,sans-serif`;
+  if(letter){
+    const chars=[...s];
+    const widths=chars.map(ch=>x.measureText(ch).width+letter);
+    const total=widths.reduce((a,b)=>a+b,0)-letter;
+    let px = align==='center' ? cx-total/2 : cx;
+    x.textAlign='left';
+    chars.forEach((ch,i)=>{x.fillText(ch,px,cy);px+=widths[i];});
+  } else {
+    x.fillText(s,cx,cy);
+  }
+  x.restore();
+}
+
+// --- the f3tch mark, same geometry as the shipped VectorDrawable ---------
+function mark(cx,cy,scale,alpha,drawP){
+  // drawP 0..1 reveals the strokes progressively (orbit first, then letter).
+  x.save();
+  x.translate(cx,cy); x.scale(scale,scale); x.translate(-54,-54);
+  x.lineCap='round'; x.lineJoin='round';
+  x.globalAlpha=alpha;
+
+  // orbit
+  const oP=clamp(drawP/0.55,0,1);
+  if(oP>0){
+    x.save();
+    x.translate(54,54); x.rotate(-22*Math.PI/180); x.translate(-54,-54);
+    x.strokeStyle=GOLD_D; x.lineWidth=4;
+    x.beginPath();
+    x.ellipse(54,54,30,13,0,-Math.PI/2,-Math.PI/2+oP*Math.PI*2);
+    x.stroke();
+    x.restore();
+  }
+  // letter
+  const lP=clamp((drawP-0.45)/0.55,0,1);
+  if(lP>0){
+    x.strokeStyle=GOLD; x.lineWidth=10;
+    x.save(); x.globalAlpha=alpha*lP;
+    x.beginPath();
+    x.moveTo(66,28.1);
+    x.arc(58,35.1,8,-Math.PI/2-0.12,Math.PI,true);
+    x.lineTo(54,80);
+    x.stroke();
+    x.beginPath(); x.moveTo(41,49); x.lineTo(67,49); x.stroke();
+    x.restore();
+  }
+  x.restore();
+}
+
+/** A specular sweep across the mark: the "metallic" beat of the reveal. */
+function markSheen(cx,cy,scale,p){
+  if(p<=0||p>=1) return;
+  x.save();
+  x.beginPath(); x.rect(cx-scale*46,cy-scale*46,scale*92,scale*92); x.clip();
+  const bandX = cx - scale*70 + p*scale*150;
+  const g=x.createLinearGradient(bandX-scale*22,0,bandX+scale*22,0);
+  g.addColorStop(0,'rgba(255,255,255,0)');
+  g.addColorStop(0.5,`rgba(255,248,230,${0.5*Math.sin(p*Math.PI)})`);
+  g.addColorStop(1,'rgba(255,255,255,0)');
+  x.globalCompositeOperation='overlay';
+  x.fillStyle=g; x.fillRect(cx-scale*46,cy-scale*46,scale*92,scale*92);
+  x.restore();
+}
+
+// --- phone --------------------------------------------------------------
+const PH={w:560,h:1140};
+function phone(cx,cy,alpha,lift){
+  x.save(); x.globalAlpha=alpha;
+  const px=cx-PH.w/2, py=cy-PH.h/2+lift;
+  x.save();
+  x.shadowColor='rgba(0,0,0,0.85)'; x.shadowBlur=70; x.shadowOffsetY=26;
+  x.fillStyle='#0C0C0D';
+  roundRect(px,py,PH.w,PH.h,52); x.fill();
+  x.restore();
+  x.strokeStyle='rgba(230,200,138,0.30)'; x.lineWidth=2;
+  roundRect(px,py,PH.w,PH.h,52); x.stroke();
+  x.restore();
+  return {px,py};
+}
+function roundRect(X,Y,w,h,r){
+  x.beginPath();
+  x.moveTo(X+r,Y);
+  x.arcTo(X+w,Y,X+w,Y+h,r);
+  x.arcTo(X+w,Y+h,X,Y+h,r);
+  x.arcTo(X,Y+h,X,Y,r);
+  x.arcTo(X,Y,X+w,Y,r);
+  x.closePath();
+}
+
+// --- scene 1: the scatter -----------------------------------------------
+// Positions avoid the horizontal band the headline occupies (0.40-0.60 of
+// height). Overlapping it made both unreadable, which is a different problem
+// from the one the scene is about.
+const SCATTER=[
+  ['Invoice-2026-04.pdf',0.14,0.18],['Priya Raman',0.76,0.14],['WhatsApp',0.26,0.78],
+  ['Wi-Fi settings',0.84,0.72],['Standup notes',0.50,0.10],['+44 7700 900412',0.10,0.30],
+  ['Gmail',0.64,0.86],['resume.pdf',0.88,0.26],['Screenshot_041.png',0.22,0.34],
+  ['Drive',0.56,0.80],['Call history',0.38,0.90],['Spotify',0.90,0.88],
+];
+function sceneScatter(t){
+  const inP=seg(t,0,1.1);
+  const outP=seg(t,2.3,3.1,easeInOut);
+  SCATTER.forEach((s,i)=>{
+    const [label,fx,fy]=s;
+    const drift=Math.sin(t*0.7+i*1.7)*7;
+    const cx=fx*W, cy=fy*H+drift;
+    const appear=clamp((inP*SCATTER.length-i*0.55)/1.4,0,1);
+    // Everything is pulled toward the centre and dimmed as f3tch arrives.
+    const gx=cx+(W/2-cx)*outP*0.85;
+    const gy=cy+(H/2-cy)*outP*0.85;
+    x.globalAlpha=appear*(1-outP)*0.72;
+    text(label,gx,gy,30,WARM,300);
+  });
+  x.globalAlpha=1;
+  const headP=seg(t,0.45,1.5);
+  const headOut=1-seg(t,2.0,2.7);
+  x.globalAlpha=headP*headOut;
+  text('Everything you own is somewhere.',W/2,H*0.5-26,62,WARM,200);
+  x.globalAlpha=headP*headOut*0.55;
+  text('Nothing you own is findable.',W/2,H*0.5+44,62,GOLD,200);
+  x.globalAlpha=1;
+}
+
+// --- scene 2: the reveal -------------------------------------------------
+function sceneReveal(t){
+  const p=seg(t,3.0,4.6,easeOut);
+  const scale=(0.9+easeOutBack(clamp((t-3.0)/1.3,0,1))*0.1)*4.4;
+  mark(W/2,H*0.46,scale,clamp(p*1.4,0,1),clamp((t-3.0)/1.5,0,1));
+  markSheen(W/2,H*0.46,scale,clamp((t-4.1)/1.0,0,1));
+  const wp=seg(t,4.5,5.4);
+  x.globalAlpha=wp*(1-seg(t,5.7,6.1));
+  text('f3tch',W/2,H*0.72,96,WARM,600,2);
+  x.globalAlpha=1;
+}
+
+// --- scene 3: the overlay ------------------------------------------------
+const ROWS=[
+  ['Invoice Ninja','App','#E6C88A'],
+  ['Invoice-2026-04.pdf','Documents/Accounts','#D99A6C'],
+  ['invoice-template.xlsx','Downloads','#D99A6C'],
+  ['Priya Raman','+44 7700 900412','#9DBE8E'],
+];
+function sceneOverlay(t){
+  const inP=seg(t,6.0,6.9,easeOut);
+  const out=1-seg(t,10.5,11.2);
+  const {px,py}=phone(W/2,H*0.44,inP*out,(1-inP)*40);
+
+  // panel
+  const panelY=py+PH.h-584;
+  x.save(); x.globalAlpha=inP*out;
+  x.fillStyle='rgba(12,12,13,0.92)';
+  roundRect(px+20,panelY,PH.w-40,544,32); x.fill();
+  x.strokeStyle='rgba(230,200,138,0.42)'; x.lineWidth=1.6;
+  roundRect(px+20,panelY,PH.w-40,544,32); x.stroke();
+
+  // search field
+  const fy=panelY+32;
+  x.strokeStyle='rgba(230,200,138,0.55)'; x.lineWidth=1.8;
+  roundRect(px+40,fy,PH.w-80,64,32); x.stroke();
+  // typed query, one character at a time
+  const q='invoice';
+  const typed=q.slice(0,Math.floor(clamp((t-6.9)/0.9,0,1)*q.length));
+  text(typed||'Search apps, files, people…',px+90,fy+33,29,typed?WARM:MUTE,400,0,'left');
+  if(typed&&typed.length<q.length&&Math.floor(t*6)%2===0){
+    x.fillStyle=GOLD;
+    x.fillRect(px+92+x.measureText(typed).width,fy+14,2,38);
+  }
+  // magnifier
+  x.strokeStyle=GOLD; x.lineWidth=2.6;
+  x.beginPath(); x.arc(px+64,fy+30,10,0,Math.PI*2); x.stroke();
+  x.beginPath(); x.moveTo(px+72,fy+38); x.lineTo(px+79,fy+45); x.stroke();
+
+  // results, staggered in
+  let ry=fy+104;
+  let lastCat=null;
+  ROWS.forEach((r,i)=>{
+    const rp=seg(t,7.8+i*0.18,8.4+i*0.18,easeOut);
+    if(rp<=0) return;
+    const cat=i===0?'Apps':(i<3?'Files':'People');
+    if(cat!==lastCat){
+      x.globalAlpha=inP*out*rp;
+      text(cat.toUpperCase(),px+48,ry,17,r[2],600,2.6,'left');
+      ry+=34; lastCat=cat;
+    }
+    x.globalAlpha=inP*out*rp;
+    const slide=(1-rp)*18;
+    x.fillStyle=r[2];
+    roundRect(px+48+slide,ry-3,8,8,4); x.fill();
+    text(r[0],px+74+slide,ry+2,29,WARM,500,0,'left');
+    text(r[1],px+74+slide,ry+34,22,MUTE,400,0,'left');
+    ry+=70;
+  });
+  x.restore(); x.globalAlpha=1;
+
+  const cp=seg(t,6.3,7.2)*(1-seg(t,10.0,10.6));
+  x.globalAlpha=cp;
+  text('One box. Everything on the device.',W/2,H*0.085,50,WARM,200);
+  x.globalAlpha=1;
+}
+
+// --- scene 4: the sources ------------------------------------------------
+const SOURCES=[
+  ['Apps','85 indexed'],['Files','4,266 indexed'],['Contacts','336 indexed'],
+  ['Call history','144 indexed'],['Google Drive','connected'],['Gmail','connected'],
+  ['In-app content','64 apps'],['Web','fallback'],
+];
+function sceneSources(t){
+  const head=seg(t,11.2,11.9)*(1-seg(t,14.3,14.9));
+  x.globalAlpha=head;
+  text('It looks everywhere at once.',W/2,H*0.20,58,WARM,200);
+  x.globalAlpha=1;
+
+  const cols=4, cw=340, ch=150, gap=28;
+  const totalW=cols*cw+(cols-1)*gap;
+  const sx=(W-totalW)/2, sy=H*0.34;
+  SOURCES.forEach((s,i)=>{
+    const col=i%cols, row=Math.floor(i/cols);
+    const p=seg(t,11.6+i*0.13,12.2+i*0.13,easeOut);
+    const o=1-seg(t,14.3,14.9);
+    if(p<=0) return;
+    const cx=sx+col*(cw+gap), cy=sy+row*(ch+gap)+(1-p)*22;
+    x.save(); x.globalAlpha=p*o;
+    x.fillStyle='rgba(255,255,255,0.035)';
+    roundRect(cx,cy,cw,ch,24); x.fill();
+    x.strokeStyle='rgba(230,200,138,0.22)'; x.lineWidth=1.4;
+    roundRect(cx,cy,cw,ch,24); x.stroke();
+    // a small gold tick, drawn not stamped
+    // A full tick revealed by a growing clip, rather than a path whose
+    // vertices move: moving the vertices bent the stroke mid-draw and left
+    // a stray diagonal across the card.
+    const tp=clamp((t-(11.9+i*0.13))/0.4,0,1);
+    if(tp>0){
+      x.save();
+      x.beginPath(); x.rect(cx+24,cy+28,34*tp,44); x.clip();
+      x.strokeStyle=GOLD; x.lineWidth=3.4; x.lineCap='round'; x.lineJoin='round';
+      x.beginPath();
+      x.moveTo(cx+28,cy+50); x.lineTo(cx+37,cy+59); x.lineTo(cx+54,cy+38);
+      x.stroke();
+      x.restore();
+    }
+    text(s[0],cx+30,cy+96,30,WARM,500,0,'left');
+    text(s[1],cx+30,cy+126,22,MUTE,400,0,'left');
+    x.restore();
+  });
+}
+
+// --- scene 5: privacy ----------------------------------------------------
+function scenePrivacy(t){
+  const p=seg(t,15.0,15.8);
+  const o=1-seg(t,17.4,18.0);
+  const lines=['Your data.','Your device.','Your search.'];
+  lines.forEach((l,i)=>{
+    const lp=seg(t,15.0+i*0.42,15.9+i*0.42,easeOut);
+    x.globalAlpha=lp*o;
+    text(l,W/2,H*0.5+(i-1)*94,78,i===2?GOLD:WARM,200);
+  });
+  x.globalAlpha=p*o*0.5;
+  text('No analytics. No tracking. Nothing leaves the phone.',W/2,H*0.80,30,MUTE,300);
+  x.globalAlpha=1;
+}
+
+// --- scene 6: brand ------------------------------------------------------
+function sceneBrand(t){
+  const p=seg(t,18.0,18.9,easeOut);
+  mark(W/2,H*0.42,3.4,p,1);
+  markSheen(W/2,H*0.42,3.4,clamp((t-18.5)/0.9,0,1));
+  x.globalAlpha=seg(t,18.5,19.2);
+  text('f3tch',W/2,H*0.63,84,WARM,600,2);
+  x.globalAlpha=seg(t,18.9,19.6);
+  text('Everything on this device. One search.',W/2,H*0.73,34,GOLD,300,1);
+  x.globalAlpha=1;
+}
+
+// --- director ------------------------------------------------------------
+function render(t){
+  bg();
+  if(t<3.2) sceneScatter(t);
+  if(t>=2.9&&t<6.3) sceneReveal(t);
+  if(t>=6.0&&t<11.3) sceneOverlay(t);
+  if(t>=11.2&&t<15.0) sceneSources(t);
+  if(t>=15.0&&t<18.1) scenePrivacy(t);
+  if(t>=18.0) sceneBrand(t);
+  vignette();
+  // A single clean fade from and to black, nothing fancier.
+  const fade=Math.min(seg(t,0,0.5,easeInOut),1-seg(t,19.5,20.0,easeInOut));
+  if(fade<1){x.fillStyle=`rgba(0,0,0,${1-fade})`;x.fillRect(0,0,W,H);}
+}
+window.renderFrame=t=>{render(t);return c.toDataURL('image/jpeg',0.94);};
+render(0);
+</script></body></html>
