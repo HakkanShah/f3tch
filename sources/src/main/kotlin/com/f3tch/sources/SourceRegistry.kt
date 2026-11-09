@@ -31,7 +31,10 @@ class SourceRegistry @Inject constructor(
     val live: List<LiveSource> = sources.filterIsInstance<LiveSource>()
 
     /** Sources that write into the index. */
-    val indexable: List<SearchSource> = all.filter { it.id != SourceId.WEB }
+    val indexable: List<SearchSource> =
+        // Neither web source writes anything: the fallback row is built
+        // locally and suggestions are fetched per keystroke and never stored.
+        all.filter { it.id != SourceId.WEB && it.id != SourceId.WEB_SUGGEST }
 
     fun requiredPermissions(sourceId: SourceId): List<String> =
         byId[sourceId]?.requiredPermissions ?: emptyList()

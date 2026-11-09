@@ -22,7 +22,10 @@ enum class ResultCategory(
     FILES("files", "Files", defaultWeight = 1.00f, softCap = 6),
     IN_APP("in_app", "In apps", defaultWeight = 0.95f, softCap = 5),
     CLOUD("cloud", "Drive & Gmail", defaultWeight = 0.90f, softCap = 6),
-    WEB("web", "Web", defaultWeight = 0.20f, softCap = 2),
+    // Seven: the "search the web for this" row plus up to six completions.
+    // At two the fallback row took one slot and exactly one suggestion fitted
+    // in the other, which is not an autocomplete, it is a rounding error.
+    WEB("web", "Web", defaultWeight = 0.20f, softCap = 7),
     ;
 
     companion object {

@@ -74,6 +74,10 @@ class ResultMerger @Inject constructor() {
         }
 
         grouped[ResultCategory.WEB]?.let { webRows ->
+            // Insertion order, deliberately not by score: wave 1 adds the
+            // "search the web for this" row and wave 3 appends completions,
+            // so this puts the user's own words first and the engine's
+            // guesses under them, which is the order every search box uses.
             val taken = webRows.take(ResultCategory.WEB.softCap)
             if (taken.isNotEmpty()) {
                 sections += ResultSection(ResultCategory.WEB, taken.toImmutableList())

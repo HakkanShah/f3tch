@@ -142,7 +142,7 @@ class UnifiedSearch @Inject constructor(
             .getOrDefault(emptyList())
         accumulated.putAllByKey(indexed)
 
-        val hasLive = liveProvider.hasNetworkSources(current.enabledSources)
+        val hasLive = liveProvider.hasNetworkSources(current)
         send(
             snapshot(
                 query,

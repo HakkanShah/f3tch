@@ -86,11 +86,25 @@ class LiveResultProvider @Inject constructor(
     private val webSearchSource: WebSearchSource,
 ) {
 
-    /** True when any enabled source needs a network round trip to answer. */
-    fun hasNetworkSources(enabled: Set<SourceId>): Boolean =
+    /**
+     * True when any live source would actually answer, i.e. whether wave 3 is
+     * worth running at all.
+     *
+     * Takes the whole settings object rather than the enabled-source set,
+     * because not every live source is governed by that set. Suggestions have
+     * their own switch, and gating them on `enabledSources` meant they never
+     * ran on an upgraded install: DEFAULT_ENABLED only applies when the key
+     * is absent, so every existing user had a stored set that predated the
+     * source and could never contain it. Fresh installs worked, upgrades did
+     * not, which is the worst shape a bug can have.
+     */
+    fun hasNetworkSources(settings: F3tchSettings): Boolean =
         registry.live.any { live ->
-            val id = (live as? SearchSource)?.id
-            id != null && id != SourceId.WEB && id in enabled
+            when (val id = (live as? SearchSource)?.id) {
+                null, SourceId.WEB -> false
+                SourceId.WEB_SUGGEST -> settings.webSuggestionsEnabled
+                else -> id in settings.enabledSources
+            }
         }
 
     suspend fun results(query: SearchQuery, settings: F3tchSettings): List<SearchResult> {
@@ -99,7 +113,10 @@ class LiveResultProvider @Inject constructor(
             val id = (live as? SearchSource)?.id ?: continue
             // The web row already shipped with wave 1.
             if (id == SourceId.WEB) continue
-            if (id !in settings.enabledSources) continue
+            // Suggestions carry their own switch and gate themselves on it;
+            // they are deliberately not part of the enabled-source set, which
+            // is about what gets indexed.
+            if (id != SourceId.WEB_SUGGEST && id !in settings.enabledSources) continue
             if (!query.filters.allows(id)) continue
             out += runCatching { live.firstPage(query) }
                 .onFailure { F3tchLog.w(TAG, "live source ${id.key} failed", it) }
