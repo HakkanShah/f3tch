@@ -51,6 +51,15 @@ data class F3tchSettings(
      * story rather than its behaviour.
      */
     val webSuggestionsEnabled: Boolean,
+    /**
+     * Quick-action tiles, in the order they appear.
+     *
+     * A list rather than a set, because position is the point: the row is
+     * meant to be hit from muscle memory, which needs the third tile to stay
+     * the third tile. Stored as ids so an action can be renamed or
+     * re-iconed without invalidating anyone's choices.
+     */
+    val quickActions: List<String>,
     val onboardingComplete: Boolean,
     val schemaVersion: Int,
 ) {
@@ -89,6 +98,7 @@ data class F3tchSettings(
             inAppAllowlist = emptySet(),
             indexedFolders = emptySet(),
             webSuggestionsEnabled = false,
+            quickActions = emptyList(),
             onboardingComplete = false,
             schemaVersion = 1,
         )

@@ -246,6 +246,22 @@ class F3tchAccessibilityService : AccessibilityService() {
 
         fun showRecents(): Boolean = global(GLOBAL_ACTION_RECENTS)
 
+        fun showNotifications(): Boolean = global(GLOBAL_ACTION_NOTIFICATIONS)
+
+        fun showQuickSettings(): Boolean = global(GLOBAL_ACTION_QUICK_SETTINGS)
+
+        fun showPowerDialog(): Boolean = global(GLOBAL_ACTION_POWER_DIALOG)
+
+        fun playPause(): Boolean = global(GLOBAL_ACTION_MEDIA_PLAY_PAUSE)
+
+        fun splitScreen(): Boolean =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                @Suppress("DEPRECATION")
+                global(GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)
+            } else {
+                false
+            }
+
         fun lockScreen(): Boolean =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 global(GLOBAL_ACTION_LOCK_SCREEN)

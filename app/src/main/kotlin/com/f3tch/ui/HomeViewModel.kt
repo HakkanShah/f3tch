@@ -229,6 +229,10 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { settings.setWebSuggestionsEnabled(enabled) }
     }
 
+    fun setQuickActions(ids: List<String>) {
+        viewModelScope.launch { settings.setQuickActions(ids) }
+    }
+
     fun syncNow() {
         viewModelScope.launch { syncScheduler.syncNow(full = false) }
     }

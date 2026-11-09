@@ -76,6 +76,8 @@ fun SearchPanel(
      * recent be forgotten without opening a menu for a one-item menu.
      */
     onResultForget: ((SearchResult) -> Unit)? = null,
+    /** Long-press on a quick-action tile, carrying that tile's action id. */
+    onCustomiseAction: ((String) -> Unit)? = null,
     iconLoader: AppIconLoader?,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(vertical = 6.dp),
@@ -109,10 +111,12 @@ fun SearchPanel(
     // recompositions while still calling the newest lambda.
     val handler by rememberUpdatedState(onResultClick)
     val forgetHandler by rememberUpdatedState(onResultForget)
+    val customiseHandler by rememberUpdatedState(onCustomiseAction)
 
     CompositionLocalProvider(
         LocalResultHandlers provides { result -> handler(result) },
         LocalForgetHandler provides forgetHandler,
+        LocalCustomiseHandler provides customiseHandler,
         LocalIconLoader provides iconLoader,
     ) {
         Box(modifier = modifier.graphicsLayer { alpha = settleAlpha }) {
@@ -267,6 +271,11 @@ private fun TileBinding(result: SearchResult) {
         },
         fallbackTint = F3tchIcons.tintFor(result.category),
         onClick = { handler(result) },
+        // Quick actions only: long-pressing an app tile has no meaning, and
+        // offering one that does nothing is worse than offering none.
+        onLongClick = LocalCustomiseHandler.current
+            ?.takeIf { result.category == ResultCategory.ACTIONS }
+            ?.let { customise -> { customise(result.id) } },
     )
 }
 
@@ -344,3 +353,7 @@ val LocalIconLoader = staticCompositionLocalOf<AppIconLoader?> { null }
  */
 private val LocalForgetHandler =
     staticCompositionLocalOf<((SearchResult) -> Unit)?> { null }
+
+/** Long-press on a quick-action tile. Null where the row is not customisable. */
+private val LocalCustomiseHandler =
+    staticCompositionLocalOf<((String) -> Unit)?> { null }

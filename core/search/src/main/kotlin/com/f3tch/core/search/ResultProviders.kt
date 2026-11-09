@@ -244,8 +244,9 @@ class ZeroStateProvider @Inject constructor(
             // Read straight off the service rather than injected: it is a
             // live fact about whether Android has it bound right now, not a
             // dependency with a lifetime.
-            val actions = quickActions.available(
-                canPerformGlobal = F3tchAccessibilityService.isBound,
+            val actions = quickActions.row(
+                chosen = current.quickActions,
+                serviceBound = F3tchAccessibilityService.isBound,
             )
             if (actions.isNotEmpty()) {
                 add(

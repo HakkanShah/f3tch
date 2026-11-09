@@ -97,6 +97,10 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setWebSuggestionsEnabled(enabled: Boolean) = put(Keys.WEB_SUGGESTIONS, enabled)
 
+    /** Replaces the whole row, so order is written atomically with content. */
+    suspend fun setQuickActions(ids: List<String>) =
+        put(Keys.QUICK_ACTIONS, ids.joinToString(ID_SEPARATOR))
+
     // --- Indexed folders -----------------------------------------------------
 
     /**
@@ -152,6 +156,10 @@ class SettingsRepository @Inject constructor(
             inAppAllowlist = prefs[Keys.IN_APP_ALLOWLIST] ?: emptySet(),
             indexedFolders = prefs[Keys.INDEXED_FOLDERS] ?: emptySet(),
             webSuggestionsEnabled = prefs[Keys.WEB_SUGGESTIONS] ?: false,
+            quickActions = prefs[Keys.QUICK_ACTIONS]
+                ?.split(ID_SEPARATOR)
+                ?.filter { it.isNotBlank() }
+                ?: emptyList(),
             onboardingComplete = prefs[Keys.ONBOARDED] ?: false,
             schemaVersion = prefs[Keys.SCHEMA_VERSION] ?: 1,
         )
@@ -174,11 +182,18 @@ class SettingsRepository @Inject constructor(
         val IN_APP_ALLOWLIST = stringSetPreferencesKey("in_app_allowlist")
         val INDEXED_FOLDERS = stringSetPreferencesKey("indexed_folders")
         val WEB_SUGGESTIONS = booleanPreferencesKey("web_suggestions")
+        val QUICK_ACTIONS = stringPreferencesKey("quick_actions")
         val ONBOARDED = booleanPreferencesKey("onboarded")
         val SCHEMA_VERSION = intPreferencesKey("schema_version")
     }
 
     private companion object {
+        /**
+         * Comma rather than anything exotic: action ids are lowercase
+         * identifiers and can never contain one.
+         */
+        const val ID_SEPARATOR = ","
+
         /**
          * Nothing personal is indexed without being asked for. Apps,
          * shortcuts and system actions are the exception: they are public

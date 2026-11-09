@@ -34,6 +34,8 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.f3tch.sources.actions.QuickActions
+import com.f3tch.sources.accessibility.F3tchAccessibilityService
 
 /**
  * Hosts the floating bubble and the search panel.
@@ -71,6 +73,7 @@ class OverlayService : LifecycleService() {
     @Inject lateinit var settingsRepository: SettingsRepository
     @Inject lateinit var iconLoader: AppIconLoader
     @Inject lateinit var warmUp: OverlayWarmUp
+    @Inject lateinit var quickActions: QuickActions
 
     private lateinit var windows: OverlayWindows
     private lateinit var controller: SearchController
@@ -91,6 +94,7 @@ class OverlayService : LifecycleService() {
     private var results by mutableStateOf(SearchResults.empty())
     private var blurActive by mutableStateOf(false)
     private var hapticsEnabled by mutableStateOf(true)
+    private var quickActionIds by mutableStateOf(emptyList<String>())
 
     /**
      * Bumped on every show, so the panel re-focuses its field each time.
@@ -141,6 +145,7 @@ class OverlayService : LifecycleService() {
                 // about once in an install's life, and the panel should not
                 // hit DataStore on the tap path.
                 hapticsEnabled = current.hapticsEnabled
+                quickActionIds = current.quickActions
                 bubble?.hapticsEnabled = current.hapticsEnabled
                 if (panelVisible) refreshPanelGlass()
             }
@@ -332,6 +337,12 @@ class OverlayService : LifecycleService() {
                     iconLoader = iconLoader,
                     onQueryChange = controller::onQueryChange,
                     onResultForget = controller::forget,
+                    quickActions = quickActionIds,
+                    quickActionCatalogue = quickActions.catalogue(),
+                    serviceBound = F3tchAccessibilityService.isBound,
+                    onQuickActionsChanged = { ids ->
+                        lifecycleScope.launch { settingsRepository.setQuickActions(ids) }
+                    },
                     onResultClick = { result ->
                         // Keep the query: the user is stepping out to look at
                         // this, not finishing with the search.

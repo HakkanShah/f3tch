@@ -37,6 +37,16 @@ import androidx.compose.material.icons.rounded.Screenshot
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VerticalSplit
+import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.Timer
 
 /**
  * Resolves [IconRef.Builtin] names and mime types to vectors.
@@ -78,6 +88,16 @@ object F3tchIcons {
         "screenshot" -> Icons.Rounded.Screenshot
         "recents" -> Icons.Rounded.Layers
         "lock" -> Icons.Rounded.Lock
+        "notifications" -> Icons.Rounded.Notifications
+        "tune" -> Icons.Rounded.Tune
+        "split" -> Icons.Rounded.VerticalSplit
+        "power" -> Icons.Rounded.PowerSettingsNew
+        "play" -> Icons.Rounded.PlayArrow
+        "wifi" -> Icons.Rounded.Wifi
+        "volume" -> Icons.Rounded.VolumeUp
+        "camera" -> Icons.Rounded.PhotoCamera
+        "alarm" -> Icons.Rounded.Alarm
+        "timer" -> Icons.Rounded.Timer
         "copy" -> Icons.Rounded.ContentCopy
         else -> Icons.Rounded.Description
     }

@@ -2,7 +2,7 @@ package com.f3tch.core.designsystem.component
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -55,6 +55,7 @@ fun F3tchIconTileItem(
     fallbackTint: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
@@ -70,9 +71,15 @@ fun F3tchIconTileItem(
                 scaleY = s
             }
             .clip(RoundedCornerShape(14.dp))
-            .clickable(
+            .combinedClickable(
                 interactionSource = interactionSource,
                 indication = androidx.compose.material3.ripple(),
+                onLongClick = onLongClick?.let {
+                    {
+                        haptics.longPress()
+                        it()
+                    }
+                },
                 onClick = {
                     haptics.confirm()
                     onClick()

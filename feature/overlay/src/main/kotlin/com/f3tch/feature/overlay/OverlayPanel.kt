@@ -24,6 +24,7 @@ import com.f3tch.core.model.SearchResult
 import com.f3tch.core.search.SearchResults
 import com.f3tch.feature.search.SearchSurface
 import com.f3tch.core.designsystem.LocalHapticsEnabled
+import com.f3tch.sources.actions.QuickAction
 
 /**
  * The glass panel the overlay shows.
@@ -56,6 +57,10 @@ fun OverlayPanel(
     onQueryChange: (String) -> Unit,
     onResultClick: (SearchResult) -> Unit,
     onResultForget: (SearchResult) -> Unit,
+    quickActions: List<String>,
+    quickActionCatalogue: List<QuickAction>,
+    serviceBound: Boolean,
+    onQuickActionsChanged: (List<String>) -> Unit,
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -114,6 +119,10 @@ fun OverlayPanel(
                             onQueryChange = onQueryChange,
                             onResultClick = onResultClick,
                             onResultForget = onResultForget,
+                            quickActionCatalogue = quickActionCatalogue,
+                            serviceBound = serviceBound,
+                            currentQuickActions = quickActions,
+                            onQuickActionsChanged = onQuickActionsChanged,
                             onSubmit = onSubmit,
                             iconLoader = iconLoader,
                             // Bottom padding inside the scroller, so the last

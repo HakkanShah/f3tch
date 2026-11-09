@@ -19,6 +19,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import com.f3tch.sources.accessibility.F3tchAccessibilityService
+import com.f3tch.sources.actions.QuickAction
 import com.f3tch.sources.actions.QuickActions
 
 /**
@@ -151,12 +152,45 @@ class ResultLauncher @Inject constructor(
      * intent name. The namespaced prefix is what distinguishes the two, and
      * it cannot collide with a real intent action.
      */
-    private fun deviceAction(action: String): Boolean = when (action) {
-        QuickActions.ACTION_PASTE_SEARCH -> pasteAndSearch()
-        QuickActions.ACTION_SCREENSHOT -> F3tchAccessibilityService.takeScreenshot()
-        QuickActions.ACTION_RECENTS -> F3tchAccessibilityService.showRecents()
-        QuickActions.ACTION_LOCK -> F3tchAccessibilityService.lockScreen()
-        else -> false
+    private fun deviceAction(payload: String): Boolean {
+        val action = QuickActions.actionOf(payload) ?: return false
+        return when (action) {
+            QuickAction.PASTE_SEARCH -> pasteAndSearch()
+            QuickAction.SCREENSHOT -> F3tchAccessibilityService.takeScreenshot()
+            QuickAction.RECENTS -> F3tchAccessibilityService.showRecents()
+            QuickAction.LOCK -> F3tchAccessibilityService.lockScreen()
+            QuickAction.NOTIFICATIONS -> F3tchAccessibilityService.showNotifications()
+            QuickAction.QUICK_SETTINGS -> F3tchAccessibilityService.showQuickSettings()
+            QuickAction.SPLIT_SCREEN -> F3tchAccessibilityService.splitScreen()
+            QuickAction.POWER -> F3tchAccessibilityService.showPowerDialog()
+            QuickAction.PLAY_PAUSE -> F3tchAccessibilityService.playPause()
+            // Settings panels float over the current app instead of launching
+            // Settings, which is the entire reason they earn a tile.
+            QuickAction.WIFI -> panel(android.provider.Settings.Panel.ACTION_WIFI)
+            QuickAction.VOLUME -> panel(android.provider.Settings.Panel.ACTION_VOLUME)
+            QuickAction.CAMERA -> start(
+                Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+            QuickAction.ALARM -> start(
+                Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+            QuickAction.TIMER -> start(
+                Intent(android.provider.AlarmClock.ACTION_SET_TIMER)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+    }
+
+    /**
+     * An inline system panel, available from API 29. Below that there is no
+     * such thing, so the tile does nothing rather than dumping the user into
+     * a full Settings screen they did not ask for.
+     */
+    private fun panel(action: String): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return false
+        return start(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     /**

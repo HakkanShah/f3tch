@@ -27,6 +27,7 @@ import com.f3tch.core.model.SearchResult
 import com.f3tch.core.search.SearchResults
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.runtime.withFrameNanos
+import com.f3tch.sources.actions.QuickAction
 
 /**
  * Search field plus results — the whole search surface, host-agnostic.
@@ -50,6 +51,14 @@ fun SearchSurface(
     onQueryChange: (String) -> Unit,
     onResultClick: (SearchResult) -> Unit,
     onResultForget: ((SearchResult) -> Unit)? = null,
+    /**
+     * The quick-action catalogue, or null where the row is not customisable
+     * (the in-app screen has no quick actions to customise).
+     */
+    quickActionCatalogue: List<QuickAction>? = null,
+    serviceBound: Boolean = false,
+    onQuickActionsChanged: ((List<String>) -> Unit)? = null,
+    currentQuickActions: List<String> = emptyList(),
     onSubmit: () -> Unit,
     iconLoader: AppIconLoader?,
     modifier: Modifier = Modifier,
@@ -96,6 +105,10 @@ fun SearchSurface(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.Top,
     ) {
+        // Which slot the user long-pressed, if any. Local to the surface: it
+        // is a transient interaction, not state anything else needs to know.
+        var replacing by remember { mutableStateOf<String?>(null) }
+
         F3tchSearchField(
             value = field,
             onValueChange = { next ->
@@ -113,10 +126,44 @@ fun SearchSurface(
 
         Spacer(Modifier.height(4.dp))
 
+        // The picker takes over the body rather than opening a dialog. On an
+        // overlay a dialog is a second window with its own focus and
+        // dismissal rules, and a real chance of being stranded when the
+        // service stops.
+        val slot = replacing
+        if (slot != null && quickActionCatalogue != null && onQuickActionsChanged != null) {
+            QuickActionPicker(
+                slotLabel = QuickAction.fromId(slot)?.label ?: slot,
+                catalogue = quickActionCatalogue,
+                inUse = currentQuickActions.toSet(),
+                serviceBound = serviceBound,
+                onCancel = { replacing = null },
+                onPick = { picked ->
+                    val current = currentQuickActions.ifEmpty {
+                        QuickAction.DEFAULTS.map { it.id }
+                    }
+                    // Replace in place, and if the picked action already sat
+                    // elsewhere on the row, swap the two rather than leaving
+                    // a duplicate.
+                    val existing = current.indexOf(picked.id)
+                    val target = current.indexOf(slot)
+                    if (target >= 0) {
+                        val next = current.toMutableList()
+                        if (existing >= 0) next[existing] = slot
+                        next[target] = picked.id
+                        onQuickActionsChanged(next)
+                    }
+                    replacing = null
+                },
+            )
+            return@Column
+        }
+
         SearchPanel(
             results = results,
             onResultClick = onResultClick,
             onResultForget = onResultForget,
+            onCustomiseAction = onQuickActionsChanged?.let { { id -> replacing = id } },
             iconLoader = iconLoader,
             contentPadding = listPadding,
             grouped = grouped,

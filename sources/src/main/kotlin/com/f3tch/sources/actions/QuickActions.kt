@@ -10,46 +10,46 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The handful of device actions worth a permanent tile in the zero state.
+ * Builds the quick-action row from the user's chosen tiles.
  *
- * The overlay is opened far more often than it is typed into, so the things
- * on it before a query are the app's most-used UI by a wide margin. A torch
- * you can reach without finding the torch is the clearest case of what this
- * surface is for.
- *
- * Deliberately short. Every tile here is one the user did not choose, pushing
- * down rows ranked from what they actually do, so the bar for adding one is
- * that it is both universally wanted and awkward to reach otherwise.
+ * The overlay is opened far more often than it is typed into, so what sits on
+ * it before a query is the app's most-seen UI by a wide margin — and what
+ * belongs there is not a decision the app can make for everyone. It ships a
+ * default four and any slot can be swapped from the catalogue.
  */
 @Singleton
 class QuickActions @Inject constructor() {
 
     /**
-     * @param canPerformGlobal whether the accessibility service is bound.
-     *   Screenshot, recents and lock are all `performGlobalAction` calls on
-     *   that service and do not exist without it, so those tiles are hidden
-     *   rather than shown and failing.
+     * @param chosen ids the user has picked, in order. Empty means untouched,
+     *   and gets the defaults.
+     * @param serviceBound whether the accessibility service is bound. Actions
+     *   that need it are dropped rather than shown and failing.
      */
-    fun available(canPerformGlobal: Boolean): List<SearchResult> = buildList {
-        // First, because it is the only one that is about searching. The
-        // commonest reason to copy a tracking number, an order id or an error
-        // string is to go and look it up somewhere.
-        add(row(ACTION_PASTE_SEARCH, "Paste & search", "copy"))
-
-        if (canPerformGlobal) {
-            add(row(ACTION_SCREENSHOT, "Screenshot", "screenshot"))
-            add(row(ACTION_RECENTS, "Recents", "recents"))
-            add(row(ACTION_LOCK, "Lock", "lock"))
-        }
+    fun row(chosen: List<String>, serviceBound: Boolean): List<SearchResult> {
+        val actions = chosen
+            .mapNotNull(QuickAction::fromId)
+            .ifEmpty { QuickAction.DEFAULTS }
+            .filter { serviceBound || !it.needsService }
+        return actions.map(::row)
     }
 
-    private fun row(action: String, label: String, icon: String) = SearchResult(
-        id = action,
+    /**
+     * Everything that could go in a slot, for the picker.
+     *
+     * Unavailable actions are listed too, so the picker can grey them out and
+     * say why: silently omitting them leaves the user wondering where the
+     * screenshot tile went.
+     */
+    fun catalogue(): List<QuickAction> = QuickAction.entries
+
+    private fun row(action: QuickAction) = SearchResult(
+        id = action.id,
         sourceId = SourceId.SYSTEM_ACTIONS,
         category = ResultCategory.ACTIONS,
-        title = label,
-        icon = IconRef.Builtin(icon),
-        launch = LaunchAction.SystemAction(action),
+        title = action.label,
+        icon = IconRef.Builtin(action.icon),
+        launch = LaunchAction.SystemAction(PREFIX + action.id),
         sensitivity = Sensitivity.PUBLIC,
     )
 
@@ -60,11 +60,9 @@ class QuickActions @Inject constructor() {
          * launcher to perform something rather than start an activity, and it
          * is namespaced so it can never collide with a real intent action.
          */
-        const val ACTION_PASTE_SEARCH = "f3tch.device.PASTE_SEARCH"
-        const val ACTION_SCREENSHOT = "f3tch.device.SCREENSHOT"
-        const val ACTION_RECENTS = "f3tch.device.RECENTS"
-        const val ACTION_LOCK = "f3tch.device.LOCK"
-
         const val PREFIX = "f3tch.device."
+
+        fun actionOf(payload: String): QuickAction? =
+            payload.removePrefix(PREFIX).let(QuickAction::fromId)
     }
 }
