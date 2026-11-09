@@ -28,6 +28,16 @@ import com.f3tch.core.search.SearchResults
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.runtime.withFrameNanos
 import com.f3tch.sources.actions.QuickAction
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
+import com.f3tch.core.designsystem.theme.F3tchTextStyles
 
 /**
  * Search field plus results — the whole search surface, host-agnostic.
@@ -108,6 +118,10 @@ fun SearchSurface(
         // Which slot the user long-pressed, if any. Local to the surface: it
         // is a transient interaction, not state anything else needs to know.
         var replacing by remember { mutableStateOf<String?>(null) }
+        // Long-press arms a removal rather than performing one. Doing it
+        // silently was reported as "no remove option appears", which is what
+        // an invisible action looks like from the outside.
+        var pendingForget by remember { mutableStateOf<SearchResult?>(null) }
 
         F3tchSearchField(
             value = field,
@@ -125,6 +139,17 @@ fun SearchSurface(
         )
 
         Spacer(Modifier.height(4.dp))
+
+        pendingForget?.let { target ->
+            ForgetBar(
+                title = target.title,
+                onConfirm = {
+                    onResultForget?.invoke(target)
+                    pendingForget = null
+                },
+                onCancel = { pendingForget = null },
+            )
+        }
 
         // The picker takes over the body rather than opening a dialog. On an
         // overlay a dialog is a second window with its own focus and
@@ -162,12 +187,56 @@ fun SearchSurface(
         SearchPanel(
             results = results,
             onResultClick = onResultClick,
-            onResultForget = onResultForget,
+            onResultForget = onResultForget?.let { { result -> pendingForget = result } },
             onCustomiseAction = onQuickActionsChanged?.let { { id -> replacing = id } },
             iconLoader = iconLoader,
             contentPadding = listPadding,
             grouped = grouped,
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+}
+
+/**
+ * Confirms removing a row from recents.
+ *
+ * A bar rather than a dialog, for the same reason the quick-action picker is
+ * not one: on the overlay a dialog is a second window with its own focus and
+ * dismissal rules. A bar also keeps the list visible underneath, so it is
+ * obvious which row is about to go.
+ */
+@Composable
+private fun ForgetBar(
+    title: String,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 2.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "Remove \u201c$title\u201d from recents?",
+            style = F3tchTextStyles.ResultMeta,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onCancel) {
+            Text("Keep", style = F3tchTextStyles.ResultMeta)
+        }
+        TextButton(onClick = onConfirm) {
+            Text(
+                "Remove",
+                style = F3tchTextStyles.ResultMeta,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
     }
 }

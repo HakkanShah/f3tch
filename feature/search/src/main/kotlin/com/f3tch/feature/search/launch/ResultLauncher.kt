@@ -154,6 +154,16 @@ class ResultLauncher @Inject constructor(
      */
     private fun deviceAction(payload: String): Boolean {
         val action = QuickActions.actionOf(payload) ?: return false
+        // These are performGlobalAction calls and simply do not exist while
+        // Android has the service unbound. Rather than no-op under the user's
+        // finger, send them to the one screen that fixes it.
+        if (action.needsService && !F3tchAccessibilityService.isBound) {
+            toast("${action.label} needs accessibility access")
+            return start(
+                Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
         return when (action) {
             QuickAction.PASTE_SEARCH -> pasteAndSearch()
             QuickAction.SCREENSHOT -> F3tchAccessibilityService.takeScreenshot()
@@ -253,9 +263,27 @@ class ResultLauncher @Inject constructor(
         val deepLink = InAppDeepLink.searchIntent(context, action.packageName, query)
         if (deepLink != null && start(deepLink)) return true
 
+        // No search to hand it to. Copy, but say so: silently changing the
+        // clipboard and opening an app at its front door looks like the tap
+        // did nothing, which is exactly what it was reported as.
         F3tchLog.d(TAG) { "no in-app search for ${action.packageName}; opening it plainly" }
-        action.clipboardHint?.let { copy(it) }
+        val copied = action.clipboardHint?.let { copy(it) } == true
+        if (copied) toast("Copied \u2014 paste it into the app's own search")
         return launchApp(LaunchAction.LaunchApp(action.packageName))
+    }
+
+    /**
+     * A short message, for the cases where the tap does something other than
+     * the obvious. Posted on the main looper because this can be reached from
+     * the search dispatcher.
+     */
+    private fun toast(message: String) {
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            runCatching {
+                android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT)
+                    .show()
+            }
+        }
     }
 
     private fun copy(text: String): Boolean {

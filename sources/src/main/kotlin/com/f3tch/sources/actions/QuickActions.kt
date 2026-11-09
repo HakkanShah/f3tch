@@ -23,16 +23,20 @@ class QuickActions @Inject constructor() {
     /**
      * @param chosen ids the user has picked, in order. Empty means untouched,
      *   and gets the defaults.
-     * @param serviceBound whether the accessibility service is bound. Actions
-     *   that need it are dropped rather than shown and failing.
+     * @param serviceBound unused for filtering, and deliberately so. Tiles
+     *   needing the accessibility service used to be dropped here, which
+     *   meant the row silently shrank to one tile whenever this was read
+     *   before the service had bound — and a tile that vanishes teaches the
+     *   user nothing. They are shown always; tapping one while the service is
+     *   off takes the user to the setting that turns it on. Kept in the
+     *   signature because the picker still greys unavailable entries, where
+     *   the explanation has room to be written out.
      */
-    fun row(chosen: List<String>, serviceBound: Boolean): List<SearchResult> {
-        val actions = chosen
+    fun row(chosen: List<String>, serviceBound: Boolean): List<SearchResult> =
+        chosen
             .mapNotNull(QuickAction::fromId)
             .ifEmpty { QuickAction.DEFAULTS }
-            .filter { serviceBound || !it.needsService }
-        return actions.map(::row)
-    }
+            .map(::row)
 
     /**
      * Everything that could go in a slot, for the picker.

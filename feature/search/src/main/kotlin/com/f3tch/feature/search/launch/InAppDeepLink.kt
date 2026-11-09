@@ -79,9 +79,14 @@ internal object InAppDeepLink {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
+    /**
+     * queryIntentActivities, not resolveActivity: the latter can answer with
+     * the system resolver rather than a real handler, which reads as "yes"
+     * and then shows the user a chooser they did not ask for.
+     */
     private fun resolves(context: Context, intent: Intent): Boolean =
         runCatching {
-            context.packageManager.resolveActivity(intent, 0) != null
+            context.packageManager.queryIntentActivities(intent, 0).isNotEmpty()
         }.getOrDefault(false)
 
     /**
