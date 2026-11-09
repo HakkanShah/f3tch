@@ -2,7 +2,7 @@ package com.f3tch.core.designsystem.component
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -84,9 +84,18 @@ fun F3tchResultRow(
                 scaleY = s
             }
             .clip(RoundedCornerShape(F3tchRadius.Row))
-            .clickable(
+            // combinedClickable, because onLongClick had been a parameter of
+            // this component since it was written and was never wired to
+            // anything: every caller passing one got silence.
+            .combinedClickable(
                 interactionSource = interactionSource,
                 indication = androidx.compose.material3.ripple(),
+                onLongClick = onLongClick?.let {
+                    {
+                        haptics.longPress()
+                        it()
+                    }
+                },
                 onClick = {
                     haptics.confirm()
                     onClick()

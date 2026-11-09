@@ -35,6 +35,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.f3tch.core.designsystem.theme.F3tchTextStyles
 import com.f3tch.core.designsystem.rememberHaptics
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.PaddingValues
 
 /**
  * One launch target in the "Most used" row.
@@ -103,24 +106,36 @@ fun F3tchIconTileItem(
 }
 
 /**
- * The row the tiles sit in.
+ * The row the tiles sit in: a horizontal scroller.
  *
- * Fixed slots with even spacing rather than a scroller: the point of the row
- * is that the same app is in the same place every time, which a row you can
- * scroll quietly gives up.
+ * This was a fixed four-slot row, on the reasoning that the same app staying
+ * in the same place every time is what makes it hittable without looking.
+ * That argument still holds for the first four — and it survives, because
+ * the row never reorders while it is on screen and the ranking is by open
+ * count rather than recency, so position is stable across opens too.
+ *
+ * What it did not justify was *hiding* the rest. A phone has far more than
+ * four apps worth reaching for, and the ones ranked fifth through twelfth
+ * were being thrown away to protect a muscle-memory argument that only ever
+ * applied to the leftmost few. Scrolling costs nothing to the user who never
+ * does it.
+ *
+ * `LazyRow` rather than a `Row` in a scroller: the overflow is composed only
+ * when it is scrolled to, which matters because each tile resolves an app
+ * icon.
  */
 @Composable
 fun F3tchIconTileRow(
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
+    content: LazyListScope.() -> Unit,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+    LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.Top,
-    ) { content() }
+        content = content,
+    )
 }
 
 private val TILE_WIDTH = 62.dp

@@ -192,6 +192,7 @@ fun HomeScreen(
                 SearchPanel(
                     results = results,
                     onResultClick = { viewModel.controller.open(it) },
+                    onResultForget = { viewModel.controller.forget(it) },
                     iconLoader = viewModel.iconLoader,
                     contentPadding = PaddingValues(
                         start = 8.dp,

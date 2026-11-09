@@ -271,6 +271,19 @@ class UnifiedSearch @Inject constructor(
         }
     }
 
+    /**
+     * Drops what f3tch remembers about having opened [result].
+     *
+     * Only the interaction row: the document stays in the index and the thing
+     * itself is untouched. That is the whole scope of "remove from recents" —
+     * and opening it again will put it back.
+     */
+    suspend fun forget(result: SearchResult) {
+        val key = interactionKey(result.sourceId, result.id)
+        runCatching { interactionDao.deleteByKey(key) }
+            .onFailure { F3tchLog.w(TAG, "failed to forget $key", it) }
+    }
+
     internal companion object {
         private const val TAG = "UnifiedSearch"
 

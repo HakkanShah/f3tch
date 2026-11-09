@@ -25,6 +25,8 @@ import com.f3tch.core.designsystem.component.F3tchSearchField
 import com.f3tch.core.designsystem.icon.AppIconLoader
 import com.f3tch.core.model.SearchResult
 import com.f3tch.core.search.SearchResults
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.runtime.withFrameNanos
 
 /**
  * Search field plus results — the whole search surface, host-agnostic.
@@ -47,10 +49,20 @@ fun SearchSurface(
     results: SearchResults,
     onQueryChange: (String) -> Unit,
     onResultClick: (SearchResult) -> Unit,
+    onResultForget: ((SearchResult) -> Unit)? = null,
     onSubmit: () -> Unit,
     iconLoader: AppIconLoader?,
     modifier: Modifier = Modifier,
     autoFocus: Boolean = true,
+    /**
+     * Changes every time the surface is shown afresh.
+     *
+     * The overlay's panel is composed once and kept, so a LaunchedEffect
+     * keyed only on [autoFocus] fired on the very first open and never
+     * again: every subsequent open left the field unfocused and the keyboard
+     * down, which is most of them.
+     */
+    focusEpoch: Int = 0,
     listPadding: PaddingValues = PaddingValues(vertical = 6.dp),
     /** See [SearchPanel]: false inside the overlay, where the panel is the card. */
     grouped: Boolean = true,
@@ -67,10 +79,17 @@ fun SearchSurface(
     }
 
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(autoFocus) {
-        if (autoFocus) {
-            runCatching { focusRequester.requestFocus() }
-        }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(autoFocus, focusEpoch) {
+        if (!autoFocus) return@LaunchedEffect
+        // One frame of slack: on the overlay the window is still being added
+        // when this first runs, and a focus request against a view that is
+        // not attached yet is dropped silently.
+        withFrameNanos { }
+        runCatching { focusRequester.requestFocus() }
+        // Focus alone does not raise the keyboard reliably on every OEM, and
+        // the whole point of opening a search overlay is to type.
+        runCatching { keyboard?.show() }
     }
 
     Column(
@@ -97,6 +116,7 @@ fun SearchSurface(
         SearchPanel(
             results = results,
             onResultClick = onResultClick,
+            onResultForget = onResultForget,
             iconLoader = iconLoader,
             contentPadding = listPadding,
             grouped = grouped,

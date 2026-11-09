@@ -292,16 +292,20 @@ class ZeroStateProvider @Inject constructor(
         const val RECENT_LIMIT = 8
 
         /**
-         * Four. Five fitted at 411dp but left no slack for a long label, and
-         * four divides the row evenly on every width the app supports.
+         * Twelve offered, about four visible: the row scrolls.
+         *
+         * Four was what fitted without scrolling, which meant the apps ranked
+         * fifth onwards were discarded to keep a fixed row. They are worth
+         * reaching; the first four keep their positions either way, since the
+         * ranking is by open count rather than recency and so does not
+         * reshuffle between opens.
          */
-        const val TILE_LIMIT = 4
+        const val TILE_LIMIT = 12
 
-        /**
-         * The row is topped up from the live app list when the ranking cannot
-         * fill it, so it is now all-or-nothing: either four tiles or none.
-         */
-        const val MIN_TILES = TILE_LIMIT
+        /** Below this the row looks broken rather than merely short. */
+        const val MIN_TILES = 4
+
+
 
         /**
          * One, not three. Same reason: requiring three opens of the same app

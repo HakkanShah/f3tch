@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -70,6 +71,11 @@ import com.f3tch.core.search.SearchResults
 fun SearchPanel(
     results: SearchResults,
     onResultClick: (SearchResult) -> Unit,
+    /**
+     * Long-press on a row. Null disables it. Used by the zero state to let a
+     * recent be forgotten without opening a menu for a one-item menu.
+     */
+    onResultForget: ((SearchResult) -> Unit)? = null,
     iconLoader: AppIconLoader?,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(vertical = 6.dp),
@@ -102,9 +108,11 @@ fun SearchPanel(
     // rememberUpdatedState so the local keeps a stable identity across
     // recompositions while still calling the newest lambda.
     val handler by rememberUpdatedState(onResultClick)
+    val forgetHandler by rememberUpdatedState(onResultForget)
 
     CompositionLocalProvider(
         LocalResultHandlers provides { result -> handler(result) },
+        LocalForgetHandler provides forgetHandler,
         LocalIconLoader provides iconLoader,
     ) {
         Box(modifier = modifier.graphicsLayer { alpha = settleAlpha }) {
@@ -160,7 +168,10 @@ private fun LazyListScope.panelSections(sections: List<PanelSection>, grouped: B
                 )
                 when {
                     section.layout == SectionLayout.TILES -> F3tchIconTileRow {
-                        section.results.forEach { TileBinding(it) }
+                        items(
+                            items = section.results,
+                            key = { "tile:" + it.sourceId.key + ":" + it.id },
+                        ) { TileBinding(it) }
                     }
 
                     grouped -> SectionCard {
@@ -226,6 +237,7 @@ private fun ResultRowBinding(result: SearchResult) {
         iconBitmap = bitmap,
         monogram = (result.icon as? IconRef.Monogram)?.text,
         onClick = { handler(result) },
+        onLongClick = LocalForgetHandler.current?.let { forget -> { forget(result) } },
         trailing = result.reason?.let { reason ->
             {
                 Text(
@@ -325,3 +337,10 @@ private const val SECTION_TYPE = "section"
  */
 val LocalResultHandlers = staticCompositionLocalOf<(SearchResult) -> Unit> { {} }
 val LocalIconLoader = staticCompositionLocalOf<AppIconLoader?> { null }
+
+/**
+ * Long-press handler for a row, or null where forgetting makes no sense —
+ * a web suggestion or a live result was never remembered in the first place.
+ */
+private val LocalForgetHandler =
+    staticCompositionLocalOf<((SearchResult) -> Unit)?> { null }

@@ -105,6 +105,10 @@ interface InteractionDao {
     )
     suspend fun increment(resultKey: String, atMillis: Long)
 
+    /** Forgets one row, so it leaves the recents list. */
+    @Query("DELETE FROM interaction WHERE resultKey = :resultKey")
+    suspend fun deleteByKey(resultKey: String)
+
     @Query("DELETE FROM interaction WHERE sourceKey = :sourceKey")
     suspend fun deleteForSource(sourceKey: String)
 

@@ -93,6 +93,13 @@ class OverlayService : LifecycleService() {
     private var hapticsEnabled by mutableStateOf(true)
 
     /**
+     * Bumped on every show, so the panel re-focuses its field each time.
+     * The panel view is created once and reused, so without this only the
+     * first open of an install ever raised the keyboard.
+     */
+    private var focusEpoch by mutableStateOf(0)
+
+    /**
      * When the panel last closed because a result was opened, on the
      * monotonic clock. Null when it was dismissed outright.
      */
@@ -275,6 +282,7 @@ class OverlayService : LifecycleService() {
 
         root.dismissEnabled = true
         panelVisible = true
+        focusEpoch++
         windows.update(root, windows.panelParams(interactive = true))
         panelHost?.onInteractive()
         bubble?.visibility = android.view.View.GONE
@@ -320,8 +328,10 @@ class OverlayService : LifecycleService() {
                     results = results,
                     blurActive = blurActive,
                     hapticsEnabled = hapticsEnabled,
+                    focusEpoch = focusEpoch,
                     iconLoader = iconLoader,
                     onQueryChange = controller::onQueryChange,
+                    onResultForget = controller::forget,
                     onResultClick = { result ->
                         // Keep the query: the user is stepping out to look at
                         // this, not finishing with the search.

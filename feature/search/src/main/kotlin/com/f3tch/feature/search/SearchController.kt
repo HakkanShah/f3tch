@@ -95,6 +95,21 @@ class SearchController(
         return true
     }
 
+    /**
+     * Forgets a result, removing it from recents and from the most-used
+     * ranking.
+     *
+     * The thing itself is untouched — this only drops what f3tch remembers
+     * about having opened it. Opening it again puts it back, which is why it
+     * does not ask for confirmation: nothing is destroyed.
+     */
+    fun forget(result: SearchResult) {
+        scope.launch {
+            runCatching { unifiedSearch.forget(result) }
+                .onFailure { F3tchLog.w(TAG, "forget failed", it) }
+        }
+    }
+
     /** Runs a secondary action without recording it as an open of the row. */
     fun run(action: LaunchAction): Boolean = launcher.launch(action)
 

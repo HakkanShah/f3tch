@@ -51,9 +51,11 @@ fun OverlayPanel(
     results: SearchResults,
     blurActive: Boolean,
     hapticsEnabled: Boolean,
+    focusEpoch: Int,
     iconLoader: AppIconLoader?,
     onQueryChange: (String) -> Unit,
     onResultClick: (SearchResult) -> Unit,
+    onResultForget: (SearchResult) -> Unit,
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -111,6 +113,7 @@ fun OverlayPanel(
                             results = results,
                             onQueryChange = onQueryChange,
                             onResultClick = onResultClick,
+                            onResultForget = onResultForget,
                             onSubmit = onSubmit,
                             iconLoader = iconLoader,
                             // Bottom padding inside the scroller, so the last
@@ -123,6 +126,7 @@ fun OverlayPanel(
                                 bottom = 10.dp,
                             ),
                             grouped = false,
+                            focusEpoch = focusEpoch,
                         )
                     }
                 }
