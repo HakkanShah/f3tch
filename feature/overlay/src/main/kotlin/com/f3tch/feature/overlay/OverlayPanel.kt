@@ -78,15 +78,36 @@ fun OverlayPanel(
                 GlassSurface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        // A real elevation shadow, drawn by the platform. This
-                        // and the hairline are what give the panel depth; there
-                        // is no gradient anywhere in it.
-                        .shadow(
-                            elevation = GlassPanelElevation,
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape(F3tchRadius.Panel),
-                            clip = false,
-                            ambientColor = Color.Black,
-                            spotColor = Color.Black,
+                        // Elevation shadow only when the fill is opaque.
+                        //
+                        // Android draws a shadow for the outline and the
+                        // content sits on top of it — so with a translucent
+                        // fill the shadow shows *through* the panel, as a
+                        // dark band hugging the inside of every edge. It
+                        // looked like an uneven background, and lowering the
+                        // fill from 0.62 to 0.46 alpha for a better glass
+                        // made it worse.
+                        //
+                        // Nothing is lost by dropping it there: separating
+                        // the panel from what is behind it is exactly what
+                        // the backdrop blur already does, and the hairline
+                        // carries the edge. The solid fallback keeps the
+                        // shadow, because at 0.97 alpha nothing bleeds
+                        // through and the blur is not available to help.
+                        .then(
+                            if (blurActive) {
+                                Modifier
+                            } else {
+                                Modifier.shadow(
+                                    elevation = GlassPanelElevation,
+                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(
+                                        F3tchRadius.Panel,
+                                    ),
+                                    clip = false,
+                                    ambientColor = Color.Black,
+                                    spotColor = Color.Black,
+                                )
+                            },
                         )
                         // Fixed once there is a query, not wrapped.
                         //

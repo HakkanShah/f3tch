@@ -252,6 +252,39 @@ class DesignRenderTest {
      * What the panel shows before anything is typed: a fixed tile row the user
      * hits from memory, then what they touched last, each row saying when.
      */
+    /**
+     * The overlay over a *light* app, which is where an uneven panel shows.
+     * Over the dark backdrop the other renders use, a seam in the fill is
+     * invisible; over a white document it is the first thing you see.
+     */
+    @Test
+    fun `render the overlay over light content`() {
+        compose.setContent {
+            Box(Modifier.fillMaxSize().background(Color(0xFFD9D9D9))) {
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
+                    OverlayPanel(
+                        queryText = "",
+                        results = sampleZeroState(),
+                        blurActive = true,
+                        hapticsEnabled = false,
+                        focusEpoch = 0,
+                        iconLoader = null,
+                        onQueryChange = {},
+                        onResultClick = {},
+                        onResultForget = {},
+                        quickActions = emptyList(),
+                        quickActionCatalogue = emptyList(),
+                        serviceBound = false,
+                        onQuickActionsChanged = {},
+                        onSubmit = {},
+                    )
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
+        }
+        capture("overlay-on-light.png")
+    }
+
     private fun sampleZeroState(): SearchResults {
         fun item(
             id: String,
