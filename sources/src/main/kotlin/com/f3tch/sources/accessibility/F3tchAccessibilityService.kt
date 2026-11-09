@@ -248,6 +248,10 @@ class F3tchAccessibilityService : AccessibilityService() {
 
         fun showNotifications(): Boolean = global(GLOBAL_ACTION_NOTIFICATIONS)
 
+        fun back(): Boolean = global(GLOBAL_ACTION_BACK)
+
+        fun home(): Boolean = global(GLOBAL_ACTION_HOME)
+
         fun showQuickSettings(): Boolean = global(GLOBAL_ACTION_QUICK_SETTINGS)
 
         fun showPowerDialog(): Boolean = global(GLOBAL_ACTION_POWER_DIALOG)

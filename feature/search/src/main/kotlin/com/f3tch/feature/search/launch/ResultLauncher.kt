@@ -190,8 +190,57 @@ class ResultLauncher @Inject constructor(
                 Intent(android.provider.AlarmClock.ACTION_SET_TIMER)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
+
+            QuickAction.INTERNET ->
+                panel(android.provider.Settings.Panel.ACTION_INTERNET_CONNECTIVITY)
+
+            QuickAction.BACK -> F3tchAccessibilityService.back()
+            QuickAction.HOME -> F3tchAccessibilityService.home()
+
+            QuickAction.BLUETOOTH -> settings(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
+            QuickAction.DND -> settings(android.provider.Settings.ACTION_SOUND_SETTINGS)
+            QuickAction.AIRPLANE -> settings(android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS)
+            QuickAction.BATTERY_SAVER ->
+                settings(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS)
+            QuickAction.DISPLAY -> settings(android.provider.Settings.ACTION_DISPLAY_SETTINGS)
+
+            // CATEGORY_APP_* resolves to whichever app the user has set for
+            // the job, rather than a package guessed at build time.
+            QuickAction.BROWSER -> appCategory(Intent.CATEGORY_APP_BROWSER)
+            QuickAction.CALENDAR -> appCategory(Intent.CATEGORY_APP_CALENDAR)
+            QuickAction.CALCULATOR -> appCategory(Intent.CATEGORY_APP_CALCULATOR)
+            QuickAction.MAPS -> appCategory(Intent.CATEGORY_APP_MAPS)
+            QuickAction.CONTACTS -> appCategory(Intent.CATEGORY_APP_CONTACTS)
+            QuickAction.GALLERY -> appCategory(Intent.CATEGORY_APP_GALLERY)
+            QuickAction.MUSIC -> appCategory(Intent.CATEGORY_APP_MUSIC)
+
+            QuickAction.DIAL -> start(
+                Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+            QuickAction.VOICE -> start(
+                Intent(android.speech.RecognizerIntent.ACTION_WEB_SEARCH)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
         }
     }
+
+    /** A full Settings screen, for the toggles with no inline panel. */
+    private fun settings(action: String): Boolean =
+        start(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+    /**
+     * Opens whichever app the user has chosen for a job.
+     *
+     * CATEGORY_APP_* is the platform's own way of asking for "the browser"
+     * or "the calculator" without naming a package, so this follows the
+     * user's defaults instead of a guess frozen at build time.
+     */
+    private fun appCategory(category: String): Boolean =
+        start(
+            Intent(Intent.ACTION_MAIN)
+                .addCategory(category)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
 
     /**
      * An inline system panel, available from API 29. Below that there is no

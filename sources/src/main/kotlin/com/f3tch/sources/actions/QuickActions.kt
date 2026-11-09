@@ -32,11 +32,17 @@ class QuickActions @Inject constructor() {
      *   signature because the picker still greys unavailable entries, where
      *   the explanation has room to be written out.
      */
-    fun row(chosen: List<String>, serviceBound: Boolean): List<SearchResult> =
-        chosen
+    fun row(chosen: List<String>, serviceBound: Boolean): List<SearchResult> {
+        val lead = chosen
             .mapNotNull(QuickAction::fromId)
             .ifEmpty { QuickAction.DEFAULTS }
-            .map(::row)
+            .take(QuickAction.LEAD_SLOTS)
+        // Everything else follows, so no action is unreachable and none has
+        // to be swapped in to be used once. Choosing only decides what lands
+        // where the thumb already is; the rest is a slide away.
+        val rest = QuickAction.entries.filterNot { it in lead }
+        return (lead + rest).map(::row)
+    }
 
     /**
      * Everything that could go in a slot, for the picker.

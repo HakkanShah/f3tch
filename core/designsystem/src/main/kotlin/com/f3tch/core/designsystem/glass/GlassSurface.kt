@@ -86,8 +86,12 @@ fun GlassSurface(
     shape: Shape = RoundedCornerShape(28.dp),
     style: GlassStyle = LocalGlassStyle.current,
     tint: Color = MaterialTheme.colorScheme.surface,
-    borderAlpha: Float = 0.14f,
-    highlightAlpha: Float = 0.20f,
+    // Both raised now that the shadow no longer draws under this surface.
+    // The edge was being carried by a shadow bleeding through the fill; with
+    // that gone the hairline and the lit top edge have to do it alone, and
+    // against a strongly blurred backdrop a faint line simply disappears.
+    borderAlpha: Float = 0.22f,
+    highlightAlpha: Float = 0.30f,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f

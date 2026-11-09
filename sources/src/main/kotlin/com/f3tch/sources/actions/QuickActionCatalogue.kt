@@ -38,9 +38,28 @@ enum class QuickAction(
     WIFI("wifi", "Wi-Fi", "wifi"),
     VOLUME("volume", "Volume", "volume"),
 
+    INTERNET("internet", "Internet", "wifi"),
+    BLUETOOTH("bluetooth", "Bluetooth", "bluetooth"),
+    DND("dnd", "Do not disturb", "dnd"),
+    AIRPLANE("airplane", "Airplane mode", "airplane"),
+    BATTERY_SAVER("battery_saver", "Battery saver", "battery"),
+    DISPLAY("display", "Display", "display"),
+
+    BACK("back", "Back", "back", needsService = true),
+    HOME("home", "Home", "home", needsService = true),
+
     CAMERA("camera", "Camera", "camera"),
     ALARM("alarm", "Alarm", "alarm"),
     TIMER("timer", "Timer", "timer"),
+    DIAL("dial", "Dialler", "call"),
+    BROWSER("browser", "Browser", "web"),
+    CALENDAR("calendar", "Calendar", "calendar"),
+    CALCULATOR("calculator", "Calculator", "calculator"),
+    MAPS("maps", "Maps", "maps"),
+    CONTACTS("contacts", "Contacts", "contact"),
+    GALLERY("gallery", "Gallery", "file_image"),
+    MUSIC("music", "Music", "file_audio"),
+    VOICE("voice", "Voice search", "mic"),
     ;
 
     companion object {
@@ -55,7 +74,14 @@ enum class QuickAction(
          */
         val DEFAULTS: List<QuickAction> = listOf(PASTE_SEARCH, SCREENSHOT, RECENTS, LOCK)
 
-        /** Slots on the row. Fixed, so the layout cannot be made ragged. */
-        const val SLOTS = 6
+        /**
+         * How many of the user's chosen actions lead the row.
+         *
+         * The row is no longer limited to these: everything in the catalogue
+         * follows, so nothing is unreachable. These are simply the ones that
+         * land where the thumb already is, which is the only part of the row
+         * that benefits from being chosen rather than discovered.
+         */
+        const val LEAD_SLOTS = 4
     }
 }

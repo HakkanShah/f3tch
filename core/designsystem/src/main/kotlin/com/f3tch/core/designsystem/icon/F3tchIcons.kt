@@ -47,6 +47,17 @@ import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.DoNotDisturbOn
+import androidx.compose.material.icons.rounded.AirplanemodeActive
+import androidx.compose.material.icons.rounded.BatterySaver
+import androidx.compose.material.icons.rounded.Brightness6
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Calculate
+import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.Mic
 
 /**
  * Resolves [IconRef.Builtin] names and mime types to vectors.
@@ -98,6 +109,17 @@ object F3tchIcons {
         "camera" -> Icons.Rounded.PhotoCamera
         "alarm" -> Icons.Rounded.Alarm
         "timer" -> Icons.Rounded.Timer
+        "bluetooth" -> Icons.Rounded.Bluetooth
+        "dnd" -> Icons.Rounded.DoNotDisturbOn
+        "airplane" -> Icons.Rounded.AirplanemodeActive
+        "battery" -> Icons.Rounded.BatterySaver
+        "display" -> Icons.Rounded.Brightness6
+        "back" -> Icons.Rounded.ArrowBack
+        "home" -> Icons.Rounded.Home
+        "calendar" -> Icons.Rounded.CalendarMonth
+        "calculator" -> Icons.Rounded.Calculate
+        "maps" -> Icons.Rounded.Map
+        "mic" -> Icons.Rounded.Mic
         "copy" -> Icons.Rounded.ContentCopy
         else -> Icons.Rounded.Description
     }

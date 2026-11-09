@@ -63,13 +63,17 @@ class GlassCapability(private val context: Context) {
 /**
          * Backdrop blur radius, in px.
          *
-         * 80px, up from 48. At 48 the blur was there but reading as a plain
-         * translucent fill — enough to destroy the text behind, not enough to
-         * look like frosted glass, which is the worst of both. The compositor
-         * does this work, so the cost of the larger radius is the compositor's
-         * rather than a per-frame cost to f3tch.
+         * 120px, up from 80 and originally 48. Each step has been toward the
+         * same thing: at a small radius the blur destroys the text behind
+         * without looking like glass, which is the worst of both. Past about
+         * this the backdrop stops being recognisable as the app underneath,
+         * which is the cue that tells the user f3tch is floating over their
+         * work rather than having replaced it.
+         *
+         * The compositor does this work, so a wider radius costs f3tch
+         * nothing per frame.
          */
-        const val BLUR_BEHIND_RADIUS_PX = 80
+        const val BLUR_BEHIND_RADIUS_PX = 120
 
         /** Blur applied within the panel's own background. */
         const val BACKGROUND_BLUR_RADIUS_PX = 36
@@ -79,7 +83,12 @@ class GlassCapability(private val context: Context) {
          * stronger than the blur path's dim, because dim is then carrying all
          * of the separation on its own.
          */
-        const val DIM_WITH_BLUR = 0.28f
+        /**
+         * Lowered from 0.28. Dim and blur were both separating the panel from
+         * the backdrop, and doubling up flattened the wallpaper's colour into
+         * grey — the thing the blur exists to keep.
+         */
+        const val DIM_WITH_BLUR = 0.18f
         const val DIM_WITHOUT_BLUR = 0.46f
     }
 }
