@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Screenshot
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.TrendingUp
 
 /**
  * Resolves [IconRef.Builtin] names and mime types to vectors.
@@ -73,6 +74,7 @@ object F3tchIcons {
         "cloud" -> Icons.Rounded.Cloud
         "settings" -> Icons.Rounded.Settings
         "web" -> Icons.Rounded.Language
+        "suggest" -> Icons.Rounded.TrendingUp
         "screenshot" -> Icons.Rounded.Screenshot
         "recents" -> Icons.Rounded.Layers
         "lock" -> Icons.Rounded.Lock
@@ -121,6 +123,7 @@ object F3tchIcons {
         SourceId.GOOGLE_DRIVE -> Icons.Rounded.Cloud
         SourceId.GMAIL -> Icons.Rounded.Mail
         SourceId.WEB -> Icons.Rounded.Language
+        SourceId.WEB_SUGGEST -> Icons.Rounded.TrendingUp
     }
 
     fun tintFor(sourceId: SourceId): Color = tintFor(sourceId.category)

@@ -12,6 +12,7 @@ import com.f3tch.sources.files.IndexedFoldersSource
 import com.f3tch.sources.people.CallLogSource
 import com.f3tch.sources.people.ContactsSource
 import com.f3tch.sources.web.WebSearchSource
+import com.f3tch.sources.web.WebSuggestSource
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.IntoSet
@@ -50,4 +51,6 @@ interface SourcesModule {
     @Binds @IntoSet fun gmail(impl: GmailSource): SearchSource
 
     @Binds @IntoSet fun webSearch(impl: WebSearchSource): SearchSource
+
+    @Binds @IntoSet fun webSuggest(impl: WebSuggestSource): SearchSource
 }

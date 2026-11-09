@@ -52,6 +52,13 @@ enum class SourceId(
     GOOGLE_DRIVE("drive", "Google Drive", ResultCategory.CLOUD, requiresNetwork = true, sensitive = true, hasBodyText = true),
     GMAIL("gmail", "Gmail", ResultCategory.CLOUD, requiresNetwork = true, sensitive = true, hasBodyText = true),
     WEB("web", "Web", ResultCategory.WEB, requiresNetwork = true, sensitive = false),
+
+    /**
+     * Autocomplete from the chosen web engine. Separate from [WEB] because it
+     * is the only source that sends what the user is typing off the device,
+     * so it needs its own switch and its own line in the privacy screen.
+     */
+    WEB_SUGGEST("suggest", "Search suggestions", ResultCategory.WEB, requiresNetwork = true, sensitive = false),
     ;
 
     companion object {
@@ -59,6 +66,6 @@ enum class SourceId(
         fun fromKey(key: String): SourceId? = byKey[key]
 
         /** Sources that are written into the AppSearch index (as opposed to queried live). */
-        val indexed: List<SourceId> = entries.filter { it != WEB }
+        val indexed: List<SourceId> = entries.filter { it != WEB && it != WEB_SUGGEST }
     }
 }

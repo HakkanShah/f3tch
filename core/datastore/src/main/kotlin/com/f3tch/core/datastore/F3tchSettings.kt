@@ -42,6 +42,15 @@ data class F3tchSettings(
      * that MediaStore will not return on Android 13 and up.
      */
     val indexedFolders: Set<String>,
+    /**
+     * Fetch autocomplete from the chosen web engine as the user types.
+     *
+     * Off unless the user turns it on, and it is the only thing in f3tch that
+     * sends what they are typing anywhere. Everything else is answered from
+     * the device, so this is the one switch that changes the app's privacy
+     * story rather than its behaviour.
+     */
+    val webSuggestionsEnabled: Boolean,
     val onboardingComplete: Boolean,
     val schemaVersion: Int,
 ) {
@@ -79,6 +88,7 @@ data class F3tchSettings(
             inAppIndexingEnabled = false,
             inAppAllowlist = emptySet(),
             indexedFolders = emptySet(),
+            webSuggestionsEnabled = false,
             onboardingComplete = false,
             schemaVersion = 1,
         )

@@ -95,6 +95,8 @@ class SettingsRepository @Inject constructor(
         }
     }
 
+    suspend fun setWebSuggestionsEnabled(enabled: Boolean) = put(Keys.WEB_SUGGESTIONS, enabled)
+
     // --- Indexed folders -----------------------------------------------------
 
     /**
@@ -149,6 +151,7 @@ class SettingsRepository @Inject constructor(
             inAppIndexingEnabled = prefs[Keys.IN_APP_ENABLED] ?: false,
             inAppAllowlist = prefs[Keys.IN_APP_ALLOWLIST] ?: emptySet(),
             indexedFolders = prefs[Keys.INDEXED_FOLDERS] ?: emptySet(),
+            webSuggestionsEnabled = prefs[Keys.WEB_SUGGESTIONS] ?: false,
             onboardingComplete = prefs[Keys.ONBOARDED] ?: false,
             schemaVersion = prefs[Keys.SCHEMA_VERSION] ?: 1,
         )
@@ -170,6 +173,7 @@ class SettingsRepository @Inject constructor(
         val IN_APP_ENABLED = booleanPreferencesKey("in_app_enabled")
         val IN_APP_ALLOWLIST = stringSetPreferencesKey("in_app_allowlist")
         val INDEXED_FOLDERS = stringSetPreferencesKey("indexed_folders")
+        val WEB_SUGGESTIONS = booleanPreferencesKey("web_suggestions")
         val ONBOARDED = booleanPreferencesKey("onboarded")
         val SCHEMA_VERSION = intPreferencesKey("schema_version")
     }
@@ -186,6 +190,11 @@ class SettingsRepository @Inject constructor(
             SourceId.INSTALLED_APPS.key,
             SourceId.APP_SHORTCUTS.key,
             SourceId.SYSTEM_ACTIONS.key,
+            // Listed so the pipeline will route a query to it at all. It is
+            // still inert until webSuggestionsEnabled is switched on, which
+            // defaults to false: the source gates itself, and this flag only
+            // decides whether it is asked.
+            SourceId.WEB_SUGGEST.key,
         )
     }
 }

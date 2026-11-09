@@ -177,9 +177,9 @@ class ZeroStateProvider @Inject constructor(
         fun lookup(key: String): com.f3tch.core.model.IndexDocument? =
             byKey[key]?.document?.takeIf { it.sourceId in current.enabledSources }
 
-        val mostUsedKeys = runCatching { interactionDao.topByOpenCount(MIN_OPENS, TILE_LIMIT * 2) }
+        val mostUsedKeys = runCatching { interactionDao.topByOpenCount(MIN_OPENS, TILE_LIMIT * 3) }
             .getOrDefault(emptyList())
-        val mostUsed = mostUsedKeys
+        val ranked = mostUsedKeys
             .mapNotNull { lookup(it.resultKey) }
             // Tiles only work for things with a short name and a real icon. A
             // file tile reading "Invoice-20\u2026" tells the user nothing, so the
@@ -187,6 +187,25 @@ class ZeroStateProvider @Inject constructor(
             .filter { it.category == ResultCategory.APPS }
             .take(TILE_LIMIT)
             .map { it.toResult(score = 0f, snippet = null, phase = SearchPhase.LOCAL_INDEX) }
+
+        // Top the row up to a full four.
+        //
+        // Ranked by opens alone it showed two tiles against four slots' worth
+        // of empty space, because the ranking only knows about apps opened
+        // *through f3tch* and a new install has barely any. A half-empty row
+        // reads as something broken rather than as something still learning,
+        // so the remainder comes from the live app list. Those are appended,
+        // never interleaved, so a genuinely most-used app never loses its
+        // place to a filler one.
+        val mostUsed = if (ranked.size >= TILE_LIMIT) {
+            ranked
+        } else {
+            val have = ranked.mapTo(HashSet()) { it.dedupeKey }
+            val filler = instantProvider
+                .zeroState(current.enabledSources, TILE_LIMIT * 4)
+                .filter { it.category == ResultCategory.APPS && it.dedupeKey !in have }
+            (ranked + filler).take(TILE_LIMIT)
+        }
 
         val shown = mostUsed.mapTo(HashSet()) { UnifiedSearch.interactionKey(it.sourceId, it.id) }
         val recent = runCatching { interactionDao.mostRecent(RECENT_LIMIT * 2) }
@@ -272,15 +291,17 @@ class ZeroStateProvider @Inject constructor(
         const val TAG = "ZeroState"
         const val RECENT_LIMIT = 8
 
-        /** Five fits one row at 411dp without the labels colliding. */
-        const val TILE_LIMIT = 5
+        /**
+         * Four. Five fitted at 411dp but left no slack for a long label, and
+         * four divides the row evenly on every width the app supports.
+         */
+        const val TILE_LIMIT = 4
 
         /**
-         * Two, not three. Three meant a brand-new install showed no tile row
-         * at all for days, because the row is built from opens recorded by
-         * f3tch itself and there is no history on day one.
+         * The row is topped up from the live app list when the ranking cannot
+         * fill it, so it is now all-or-nothing: either four tiles or none.
          */
-        const val MIN_TILES = 2
+        const val MIN_TILES = TILE_LIMIT
 
         /**
          * One, not three. Same reason: requiring three opens of the same app

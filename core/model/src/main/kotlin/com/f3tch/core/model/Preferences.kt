@@ -73,6 +73,25 @@ enum class WebSearchEngine(
 
     fun urlFor(query: String): String = template.format(urlEncode(query))
 
+    /**
+     * Endpoint returning this engine's autocomplete, or null when it has none
+     * that is usable without a key.
+     *
+     * Every one of these answers the same OpenSearch suggestions shape,
+     * `["typed", ["first", "second", ...]]`, which is why one parser serves
+     * them all. Brave and Startpage publish no such endpoint, so they borrow
+     * DuckDuckGo's: both route their own web results through other indexes
+     * anyway, and a wrong-engine completion is better than none.
+     */
+    fun suggestUrlFor(query: String): String {
+        val q = urlEncode(query)
+        return when (this) {
+            GOOGLE -> "https://suggestqueries.google.com/complete/search?client=firefox&q=$q"
+            BING -> "https://api.bing.com/osjson.aspx?query=$q"
+            DUCKDUCKGO, BRAVE, STARTPAGE -> "https://duckduckgo.com/ac/?q=$q&type=list"
+        }
+    }
+
     private fun urlEncode(s: String): String =
         java.net.URLEncoder.encode(s, Charsets.UTF_8.name()).replace("+", "%20")
 

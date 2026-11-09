@@ -193,6 +193,24 @@ internal fun SettingsList(
         }
 
         item(key = "web_label") { SettingsSectionLabel("Web fallback") }
+
+        item(key = "web_suggest") {
+            SettingsGroup {
+                SettingRow(
+                    title = "Search suggestions",
+                    subtitle = if (state.settings.webSuggestionsEnabled) {
+                        "On \u2014 what you type is sent to " +
+                            state.settings.webSearchEngine.displayName + " as you type it"
+                    } else {
+                        "Off \u2014 nothing you type leaves the device"
+                    },
+                    icon = F3tchIcons.forSource(SourceId.WEB_SUGGEST),
+                    iconTint = F3tchIcons.tintFor(SourceId.WEB_SUGGEST),
+                    checked = state.settings.webSuggestionsEnabled,
+                    onCheckedChange = viewModel::setWebSuggestionsEnabled,
+                )
+            }
+        }
         item(key = "web") {
             Row(
                 modifier = Modifier

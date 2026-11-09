@@ -220,6 +220,15 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    /**
+     * The only switch in f3tch that changes what leaves the phone rather than
+     * what the app does with what is already on it, which is why its row says
+     * so in as many words.
+     */
+    fun setWebSuggestionsEnabled(enabled: Boolean) {
+        viewModelScope.launch { settings.setWebSuggestionsEnabled(enabled) }
+    }
+
     fun syncNow() {
         viewModelScope.launch { syncScheduler.syncNow(full = false) }
     }
