@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.f3tch.core.designsystem.theme.F3tchTextStyles
+import com.f3tch.core.designsystem.rememberHaptics
 
 /**
  * One launch target in the "Most used" row.
@@ -55,6 +56,7 @@ fun F3tchIconTileItem(
     val colors = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val haptics = rememberHaptics()
 
     Column(
         modifier = modifier
@@ -68,7 +70,10 @@ fun F3tchIconTileItem(
             .clickable(
                 interactionSource = interactionSource,
                 indication = androidx.compose.material3.ripple(),
-                onClick = onClick,
+                onClick = {
+                    haptics.confirm()
+                    onClick()
+                },
             )
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

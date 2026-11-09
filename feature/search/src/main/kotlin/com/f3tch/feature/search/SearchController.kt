@@ -20,6 +20,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.f3tch.core.common.text.TextNormalizer
+import com.f3tch.core.common.time.TimeSource
+import com.f3tch.core.database.dao.SearchHistoryDao
 
 /**
  * The search state holder, shared by the overlay and the in-app screen.
@@ -40,6 +43,8 @@ class SearchController(
     private val unifiedSearch: UnifiedSearch,
     private val launcher: ResultLauncher,
     private val settings: SettingsRepository,
+    private val history: SearchHistoryDao,
+    private val time: TimeSource,
     private val scope: CoroutineScope,
 ) {
     private val rawQuery = MutableStateFlow("")
@@ -85,6 +90,7 @@ class SearchController(
         scope.launch {
             runCatching { unifiedSearch.recordOpen(result) }
                 .onFailure { F3tchLog.w(TAG, "recordOpen failed", it) }
+            recordSearch()
         }
         return true
     }
@@ -99,7 +105,32 @@ class SearchController(
         scope.launch {
             val engine = runCatching { settingsSnapshot() }.getOrNull() ?: return@launch
             launcher.launch(LaunchAction.OpenUrl(engine.urlFor(text)))
+            recordSearch()
         }
+    }
+
+    /**
+     * Records the current query as a search the user ran.
+     *
+     * Called when they act on it — open a result or submit to the web — and
+     * never as they type. Recording keystrokes would fill the history with
+     * every prefix of every word and bury the handful of things they
+     * actually looked for.
+     */
+    private suspend fun recordSearch() {
+        val raw = rawQuery.value.trim()
+        if (raw.length < MIN_HISTORY_LENGTH) return
+        val normalized = TextNormalizer.normalize(raw)
+        if (normalized.isBlank()) return
+        runCatching {
+            history.record(
+                normalized = normalized,
+                raw = raw,
+                atMillis = time.nowMillis(),
+                resultCount = results.value.totalCount,
+            )
+            history.prune(HISTORY_KEEP)
+        }.onFailure { F3tchLog.w(TAG, "could not record search", it) }
     }
 
     private suspend fun settingsSnapshot() = settings.settings.first().webSearchEngine
@@ -107,6 +138,10 @@ class SearchController(
     private companion object {
         const val TAG = "SearchController"
         const val RETAIN_MILLIS = 5_000L
+
+        /** One or two characters is a keystroke on the way somewhere, not a search. */
+        const val MIN_HISTORY_LENGTH = 2
+        const val HISTORY_KEEP = 200
     }
 }
 
@@ -122,10 +157,12 @@ class SearchControllerFactory @Inject constructor(
     private val unifiedSearch: UnifiedSearch,
     private val launcher: ResultLauncher,
     private val settings: SettingsRepository,
+    private val history: SearchHistoryDao,
+    private val time: TimeSource,
     @Dispatcher(F3tchDispatcher.DEFAULT) private val dispatcher: CoroutineDispatcher,
 ) {
     fun create(scope: CoroutineScope): SearchController =
-        SearchController(unifiedSearch, launcher, settings, scope)
+        SearchController(unifiedSearch, launcher, settings, history, time, scope)
 
     val searchDispatcher: CoroutineDispatcher get() = dispatcher
 }

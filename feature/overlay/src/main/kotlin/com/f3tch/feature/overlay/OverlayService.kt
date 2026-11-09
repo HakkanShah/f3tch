@@ -90,6 +90,7 @@ class OverlayService : LifecycleService() {
     private var queryText by mutableStateOf("")
     private var results by mutableStateOf(SearchResults.empty())
     private var blurActive by mutableStateOf(false)
+    private var hapticsEnabled by mutableStateOf(true)
 
     /**
      * When the panel last closed because a result was opened, on the
@@ -129,6 +130,11 @@ class OverlayService : LifecycleService() {
         lifecycleScope.launch {
             settingsRepository.settings.collect { current ->
                 windows.hideFromCapture = current.hidePanelFromCapture
+                // Read here rather than at each touch: the preference changes
+                // about once in an install's life, and the panel should not
+                // hit DataStore on the tap path.
+                hapticsEnabled = current.hapticsEnabled
+                bubble?.hapticsEnabled = current.hapticsEnabled
                 if (panelVisible) refreshPanelGlass()
             }
         }
@@ -313,6 +319,7 @@ class OverlayService : LifecycleService() {
                     queryText = queryText,
                     results = results,
                     blurActive = blurActive,
+                    hapticsEnabled = hapticsEnabled,
                     iconLoader = iconLoader,
                     onQueryChange = controller::onQueryChange,
                     onResultClick = { result ->

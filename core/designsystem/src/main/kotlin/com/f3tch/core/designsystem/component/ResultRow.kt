@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.f3tch.core.designsystem.theme.F3tchRadius
 import com.f3tch.core.designsystem.theme.F3tchTextStyles
+import com.f3tch.core.designsystem.rememberHaptics
 
 /**
  * One row in the result list.
@@ -68,6 +69,10 @@ fun F3tchResultRow(
     val colors = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    // Opening a result is the app's one committing action, and the overlay
+    // usually disappears as it happens — so without a tick there is a moment
+    // where the user cannot tell whether the tap registered.
+    val haptics = rememberHaptics()
 
     Row(
         modifier = modifier
@@ -82,7 +87,10 @@ fun F3tchResultRow(
             .clickable(
                 interactionSource = interactionSource,
                 indication = androidx.compose.material3.ripple(),
-                onClick = onClick,
+                onClick = {
+                    haptics.confirm()
+                    onClick()
+                },
             )
             .padding(horizontal = RESULT_INSET),
         verticalAlignment = Alignment.CenterVertically,

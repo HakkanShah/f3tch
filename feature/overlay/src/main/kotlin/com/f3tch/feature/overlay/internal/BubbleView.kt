@@ -60,6 +60,15 @@ internal class BubbleView(
         fun onSettled(onRightEdge: Boolean, verticalFraction: Float)
     }
 
+    /**
+     * Honours the user's touch-feedback preference.
+     *
+     * The bubble vibrated on long-press and on tap regardless of it, because
+     * the preference existed in settings and had never been read anywhere.
+     */
+    @Volatile
+    var hapticsEnabled: Boolean = true
+
     private val density = resources.displayMetrics.density
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val longPressTimeout = ViewConfiguration.getLongPressTimeout().toLong()
@@ -91,7 +100,9 @@ internal class BubbleView(
     private val longPressRunnable = Runnable {
         if (!dragging && !longPressFired) {
             longPressFired = true
-            performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            if (hapticsEnabled) {
+                performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            }
             callbacks.onLongPress()
         }
     }
@@ -199,7 +210,9 @@ internal class BubbleView(
 
                 if (!dragging) {
                     if (!longPressFired) {
-                        performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                        if (hapticsEnabled) {
+                            performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                        }
                         callbacks.onTap()
                     }
                     return true

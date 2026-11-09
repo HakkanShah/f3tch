@@ -5,10 +5,12 @@ import androidx.room.RoomDatabase
 import com.f3tch.core.database.dao.ApiQuotaDao
 import com.f3tch.core.database.dao.InAppAuditDao
 import com.f3tch.core.database.dao.InteractionDao
+import com.f3tch.core.database.dao.SearchHistoryDao
 import com.f3tch.core.database.dao.SourceStateDao
 import com.f3tch.core.database.entity.ApiQuotaEntity
 import com.f3tch.core.database.entity.InAppAuditEntity
 import com.f3tch.core.database.entity.InteractionEntity
+import com.f3tch.core.database.entity.SearchHistoryEntity
 import com.f3tch.core.database.entity.SourceStateEntity
 
 /**
@@ -25,8 +27,10 @@ import com.f3tch.core.database.entity.SourceStateEntity
         InteractionEntity::class,
         ApiQuotaEntity::class,
         InAppAuditEntity::class,
+        SearchHistoryEntity::class,
     ],
-    version = 1,
+    // 2: adds search_history, for the History tab.
+    version = 2,
     exportSchema = true,
 )
 abstract class F3tchDatabase : RoomDatabase() {
@@ -34,6 +38,7 @@ abstract class F3tchDatabase : RoomDatabase() {
     abstract fun interactionDao(): InteractionDao
     abstract fun apiQuotaDao(): ApiQuotaDao
     abstract fun inAppAuditDao(): InAppAuditDao
+    abstract fun searchHistoryDao(): SearchHistoryDao
 
     companion object {
         const val NAME = "f3tch.db"

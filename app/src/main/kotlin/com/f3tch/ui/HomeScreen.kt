@@ -69,6 +69,7 @@ import androidx.compose.ui.graphics.Color
  */
 @Composable
 fun HomeScreen(
+    showSettings: Boolean,
     onOpenInAppIndexing: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -162,7 +163,7 @@ fun HomeScreen(
             }
         }
 
-        F3tchSearchField(
+        if (!showSettings) F3tchSearchField(
             value = field,
             onValueChange = {
                 field = it
@@ -182,7 +183,12 @@ fun HomeScreen(
         // typing, so they are already looking at the field; animating the
         // body would put motion between them and the results they asked for.
         Box(Modifier.fillMaxSize()) {
-            if (searching) {
+            // The search tab is a search surface at every moment: with a
+            // query it shows results, without one it shows the same zero
+            // state the overlay does — quick actions, most used, recents.
+            // It used to show the settings list here, which meant the one
+            // screen people open the app for was a page of toggles.
+            if (!showSettings) {
                 SearchPanel(
                     results = results,
                     onResultClick = { viewModel.controller.open(it) },

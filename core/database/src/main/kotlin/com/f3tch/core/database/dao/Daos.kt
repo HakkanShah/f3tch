@@ -9,6 +9,7 @@ import androidx.room.Upsert
 import com.f3tch.core.database.entity.ApiQuotaEntity
 import com.f3tch.core.database.entity.InAppAuditEntity
 import com.f3tch.core.database.entity.InteractionEntity
+import com.f3tch.core.database.entity.SearchHistoryEntity
 import com.f3tch.core.database.entity.SourceStateEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -116,6 +117,68 @@ interface InteractionDao {
      */
     @Query("DELETE FROM interaction WHERE lastOpenedAtMillis < :beforeMillis")
     suspend fun pruneOlderThan(beforeMillis: Long)
+}
+
+@Dao
+interface SearchHistoryDao {
+
+    @Query("SELECT * FROM search_history ORDER BY lastRunAtMillis DESC LIMIT :limit")
+    fun observeRecent(limit: Int): Flow<List<SearchHistoryEntity>>
+
+    @Query("SELECT * FROM search_history ORDER BY runCount DESC, lastRunAtMillis DESC LIMIT :limit")
+    suspend fun topRepeated(limit: Int): List<SearchHistoryEntity>
+
+    /**
+     * Records a run, incrementing rather than inserting a duplicate.
+     *
+     * Upsert-then-increment inside one transaction, like [InteractionDao],
+     * so two fast submissions of the same query cannot lose a count to a
+     * read-modify-write race.
+     */
+    @Transaction
+    suspend fun record(normalized: String, raw: String, atMillis: Long, resultCount: Int) {
+        if (normalized.isBlank()) return
+        insertIgnore(
+            SearchHistoryEntity(
+                normalized = normalized,
+                raw = raw,
+                lastRunAtMillis = atMillis,
+                resultCount = resultCount,
+            ),
+        )
+        touch(normalized, raw, atMillis, resultCount)
+    }
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIgnore(entity: SearchHistoryEntity)
+
+    @Query(
+        """
+        UPDATE search_history
+        SET runCount = runCount + 1,
+            lastRunAtMillis = :atMillis,
+            raw = :raw,
+            resultCount = :resultCount
+        WHERE normalized = :normalized
+        """,
+    )
+    suspend fun touch(normalized: String, raw: String, atMillis: Long, resultCount: Int)
+
+    @Query("DELETE FROM search_history WHERE normalized = :normalized")
+    suspend fun delete(normalized: String)
+
+    @Query("DELETE FROM search_history")
+    suspend fun clear()
+
+    /** Keeps the table bounded on a phone used for years. */
+    @Query(
+        """
+        DELETE FROM search_history WHERE normalized NOT IN (
+            SELECT normalized FROM search_history ORDER BY lastRunAtMillis DESC LIMIT :keep
+        )
+        """,
+    )
+    suspend fun prune(keep: Int)
 }
 
 @Dao

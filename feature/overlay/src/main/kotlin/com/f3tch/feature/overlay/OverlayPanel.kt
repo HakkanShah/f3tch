@@ -23,6 +23,7 @@ import com.f3tch.core.designsystem.theme.F3tchTheme
 import com.f3tch.core.model.SearchResult
 import com.f3tch.core.search.SearchResults
 import com.f3tch.feature.search.SearchSurface
+import com.f3tch.core.designsystem.LocalHapticsEnabled
 
 /**
  * The glass panel the overlay shows.
@@ -49,6 +50,7 @@ fun OverlayPanel(
     queryText: String,
     results: SearchResults,
     blurActive: Boolean,
+    hapticsEnabled: Boolean,
     iconLoader: AppIconLoader?,
     onQueryChange: (String) -> Unit,
     onResultClick: (SearchResult) -> Unit,
@@ -58,6 +60,7 @@ fun OverlayPanel(
     F3tchTheme(forceDark = true) {
         CompositionLocalProvider(
             LocalGlassStyle provides if (blurActive) GlassStyle.Blurred else GlassStyle.Solid,
+            LocalHapticsEnabled provides hapticsEnabled,
         ) {
             // Floating, so it is inset on every side including the bottom.
             Box(
