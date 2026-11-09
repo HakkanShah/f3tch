@@ -65,8 +65,7 @@ class AppShortcutsSource @Inject constructor(
                 return when (error) {
                     is SecurityException -> SyncReport.skipped(
                         id,
-                        "Android only exposes app shortcuts to the active home app. " +
-                            "Set f3tch as your launcher, or leave this off.",
+                        "Needs f3tch as home app",
                     )
                     else -> {
                         F3tchLog.w(TAG, "shortcut query failed", error)

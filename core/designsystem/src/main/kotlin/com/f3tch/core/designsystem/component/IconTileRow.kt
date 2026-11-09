@@ -131,16 +131,21 @@ fun F3tchIconTileRow(
 ) {
     LazyRow(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        // Start matches the section header above it, so the first tile and
+        // the word naming it share a left edge. End is deliberately larger:
+        // at an equal inset the last tile sat flush against the panel edge
+        // and read as clipped by accident rather than as a row that
+        // continues, and there was nowhere for the eye to rest.
+        contentPadding = PaddingValues(start = 16.dp, end = 28.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.Top,
         content = content,
     )
 }
 
-private val TILE_WIDTH = 62.dp
-private val ICON_SIZE = 44.dp
+private val TILE_WIDTH = 66.dp
+private val ICON_SIZE = 46.dp
 private const val PRESSED_SCALE = 0.94f
 
 /** Fixed, so the panel can size itself without measuring. */
-val IconTileRowHeight = 78.dp
+val IconTileRowHeight = 84.dp

@@ -79,24 +79,15 @@ class DesignRenderTest {
                         .fillMaxSize()
                         .background(MaterialTheme.colorScheme.background),
                 ) {
+                    // No brand header and no search field: the real Settings
+                    // tab has neither, and rendering them here made the
+                    // picture disagree with the screen it was checking.
                     Spacer(Modifier.height(20.dp))
                     Text(
-                        "f3tch",
+                        text = "Settings",
                         style = F3tchTextStyles.Wordmark,
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(start = 20.dp),
-                    )
-                    Text(
-                        "Everything on this device, one box",
-                        style = F3tchTextStyles.ResultMeta,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 20.dp, bottom = 12.dp),
-                    )
-                    F3tchSearchField(
-                        value = TextFieldValue(""),
-                        onValueChange = {},
-                        onSubmit = {},
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 14.dp),
                     )
                     SettingsSectionLabel("Overlay")
                     SettingsGroup {
@@ -119,16 +110,13 @@ class DesignRenderTest {
                         )
                     }
                     SettingsSectionLabel("What f3tch indexes")
-                    // The real grid components, not a stand-in: this fixture
-                    // existed as hand-built rows and therefore kept rendering
-                    // a screen the app no longer had.
                     val cards = listOf(
                         Triple("Apps", "85 items indexed", SourceId.INSTALLED_APPS),
                         Triple("App shortcuts", "Needs f3tch as home app", SourceId.APP_SHORTCUTS),
-                        Triple("Files on device", "4,266 items indexed", SourceId.DEVICE_FILES),
+                        Triple("Files on device", "4,237 items indexed", SourceId.DEVICE_FILES),
                         Triple("Documents & folders", "Indexing 1 folder", SourceId.INDEXED_FOLDERS),
                         Triple("Contacts", "336 items indexed", SourceId.CONTACTS),
-                        Triple("Call history", "144 items indexed", SourceId.CALL_LOG),
+                        Triple("Call history", "143 items indexed", SourceId.CALL_LOG),
                         Triple("Content in apps", "On for 64 apps", SourceId.IN_APP_CONTENT),
                         Triple("Settings & actions", "30 items indexed", SourceId.SYSTEM_ACTIONS),
                     )

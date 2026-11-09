@@ -53,6 +53,15 @@ internal fun SettingsList(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = bottomInset + 28.dp),
     ) {
+        item(key = "title") {
+            Text(
+                text = "Settings",
+                style = F3tchTextStyles.Wordmark,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 14.dp),
+            )
+        }
+
         item(key = "overlay_label") { SettingsSectionLabel("Overlay") }
 
         item(key = "overlay") {
@@ -194,13 +203,15 @@ internal fun SettingsList(
 
         item(key = "web_label") { SettingsSectionLabel("Web fallback") }
 
-        item(key = "web_suggest") {
+        item(key = "web") {
+            // The engine picker belongs inside the card it configures. It was
+            // a loose chip row underneath, in a different visual language,
+            // reading as an unrelated control that happened to follow.
             SettingsGroup {
                 SettingRow(
                     title = "Search suggestions",
                     subtitle = if (state.settings.webSuggestionsEnabled) {
-                        "On \u2014 what you type is sent to " +
-                            state.settings.webSearchEngine.displayName + " as you type it"
+                        "Sent to ${state.settings.webSearchEngine.displayName} as you type"
                     } else {
                         "Off \u2014 nothing you type leaves the device"
                     },
@@ -209,22 +220,29 @@ internal fun SettingsList(
                     checked = state.settings.webSuggestionsEnabled,
                     onCheckedChange = viewModel::setWebSuggestionsEnabled,
                 )
-            }
-        }
-        item(key = "web") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                WebSearchEngine.entries.forEach { engine ->
-                    F3tchChip(
-                        label = engine.displayName,
-                        selected = engine == state.settings.webSearchEngine,
-                        onClick = { viewModel.setWebSearchEngine(engine) },
-                    )
+                RowDivider()
+                Text(
+                    text = "Search with",
+                    style = F3tchTextStyles.ResultMeta,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 8.dp),
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        // The last chip used to sit flush against the screen
+                        // edge, so there was no cue that the row scrolled.
+                        .padding(start = 20.dp, end = 20.dp, bottom = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    WebSearchEngine.entries.forEach { engine ->
+                        F3tchChip(
+                            label = engine.displayName,
+                            selected = engine == state.settings.webSearchEngine,
+                            onClick = { viewModel.setWebSearchEngine(engine) },
+                        )
+                    }
                 }
             }
         }
@@ -239,6 +257,8 @@ internal fun SettingsList(
                 )
             }
         }
+
+        item(key = "index_label") { SettingsSectionLabel("Index") }
 
         item(key = "actions") {
             Spacer(Modifier.height(26.dp))

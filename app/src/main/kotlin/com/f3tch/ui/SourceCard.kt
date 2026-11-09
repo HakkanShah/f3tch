@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.f3tch.core.designsystem.theme.F3tchTextStyles
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.unit.sp
 
 /**
  * One indexable source, as a card in the two-column grid.
@@ -110,12 +111,17 @@ internal fun SourceCard(
         }
 
         Column {
+            // Two lines. At half width "Documents & folders" and "Settings
+            // & actions" both ran out of room on one, and a card whose title
+            // reads "Documents & fold..." has lost the word that identified
+            // it.
             Text(
                 text = title,
                 style = F3tchTextStyles.SettingTitle,
                 color = colors.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                lineHeight = 19.sp,
             )
             if (!subtitle.isNullOrEmpty()) {
                 Text(
@@ -124,7 +130,7 @@ internal fun SourceCard(
                     color = colors.onSurfaceVariant,
                     // Two lines: several subtitles are a sentence, not a
                     // count, and truncating them to one loses the verb.
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -156,7 +162,7 @@ internal fun SourceGridSpacer(modifier: Modifier = Modifier) {
  * Tall enough for an icon row plus two lines of subtitle, and fixed so the
  * grid keeps a regular baseline no matter what any one card says.
  */
-private val CARD_HEIGHT = 102.dp
+private val CARD_HEIGHT = 112.dp
 
 /** See the note at the call site. */
 private const val SWITCH_SCALE = 0.8f
