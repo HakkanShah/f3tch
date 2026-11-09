@@ -200,7 +200,26 @@ class ResultLauncher @Inject constructor(
         return runCatching { start(intent) }.getOrDefault(false)
     }
 
+    /**
+     * Reopens what was captured inside an app.
+     *
+     * Order matters. First try to put the app on its own search for the
+     * captured text, which lands on or beside the actual item. Only if the
+     * app offers no way in does this fall back to opening it plainly — and
+     * only then is the text copied, as something to paste into whatever
+     * search the app does have.
+     *
+     * Previously the copy happened every time and the app always opened at
+     * its own front door, so tapping a captured Gmail row opened the inbox
+     * and silently changed the user's clipboard, which is a surprising thing
+     * for a search result to do.
+     */
     private fun reopenInApp(action: LaunchAction.ReopenInApp): Boolean {
+        val query = action.clipboardHint.orEmpty()
+        val deepLink = InAppDeepLink.searchIntent(context, action.packageName, query)
+        if (deepLink != null && start(deepLink)) return true
+
+        F3tchLog.d(TAG) { "no in-app search for ${action.packageName}; opening it plainly" }
         action.clipboardHint?.let { copy(it) }
         return launchApp(LaunchAction.LaunchApp(action.packageName))
     }

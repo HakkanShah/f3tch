@@ -105,10 +105,11 @@ class InAppContentSource @Inject constructor(
             sensitivity = Sensitivity.CONFIDENTIAL,
             launch = LaunchAction.ReopenInApp(
                 packageName = packageName,
-                // f3tch cannot deep link into an arbitrary third-party screen.
-                // Rather than pretend, it reopens the app and puts the matched
-                // text on the clipboard so it can be pasted into that app's own
-                // search box.
+                // The accessibility capture sees text, never an id or a
+                // URI, so there is nothing to deep link with. The launcher
+                // uses this to put the app on its own search for the row,
+                // which lands beside the real item; it falls back to the
+                // clipboard only for apps that offer no search at all.
                 clipboardHint = title,
             ),
             icon = IconRef.AppIcon(packageName),
