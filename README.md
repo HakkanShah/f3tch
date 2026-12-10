@@ -1,4 +1,6 @@
-# f3tch
+# Authore - Hakkan Parbej Shah 
+
+# f3tch 
 
 A system-wide search overlay for Android. One bubble, one search box, and
 everything on the device behind it: apps, shortcuts, files, contacts, call
@@ -258,4 +260,6 @@ need configuring.
 
 ## Licence
 
-Not yet chosen.
+Not yet chosen. 
+
+
